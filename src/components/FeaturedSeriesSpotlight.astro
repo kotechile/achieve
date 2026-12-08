@@ -1,0 +1,151 @@
+---
+import type { ResolvedSeries } from '../data/series';
+
+interface Props {
+	series: ResolvedSeries;
+	headingId?: string;
+}
+
+const { series, headingId = 'featured-series-heading' } = Astro.props;
+const progressPct = Math.round((series.publishedCount / Math.max(1, series.totalParts)) * 100);
+const startHref = series.firstPublishedPart?.href ?? series.href;
+const startLabel = series.firstPublishedPart
+	? `Start Part ${series.firstPublishedPart.partNumber}`
+	: 'View Series';
+---
+
+<section class="mt-12" aria-labelledby={headingId}>
+	<div class="ai-panel ai-panel--cap">
+		<div
+			class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ai-line)] px-5 py-3.5 sm:px-6"
+		>
+			<div class="flex flex-wrap items-center gap-3">
+				<span class="ai-label ai-label--signal">Featured Series</span>
+				<span class="text-[var(--ai-ink-4)]" aria-hidden="true">·</span>
+				<span class="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--ai-ink-3)]">
+					{series.domainLabel}
+				</span>
+			</div>
+			<div class="flex flex-wrap items-center gap-2.5">
+				<span class="ai-tag ai-tag--live">
+					<span class="ai-lamp" aria-hidden="true"></span>
+					{series.status}
+				</span>
+				<span class="font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--ai-ink-2)] tabular-nums">
+					{series.publishedCount} of {series.totalParts} published
+				</span>
+			</div>
+		</div>
+
+		<div class="grid gap-8 p-5 sm:p-7 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
+			<div class="flex flex-col justify-between">
+				<div>
+					<p class="font-mono text-[0.65rem] font-bold uppercase tracking-[0.18em] text-[var(--ai-ink-3)]">
+						{series.subtitle}
+					</p>
+					<h2 id={headingId} class="ai-display mt-3 text-2xl sm:text-3xl lg:text-[2.15rem]">
+						<a
+							href={series.href}
+							class="transition hover:text-[var(--ai-signal)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ai-signal)]"
+						>
+							{series.title}
+						</a>
+					</h2>
+					<p class="mt-4 text-sm leading-relaxed text-[var(--ai-ink-2)]" style="text-wrap: pretty">
+						{series.hook}
+					</p>
+
+					<div class="mt-6">
+						<div class="flex items-center justify-between font-mono text-[0.6rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+							<span>Series progress</span>
+							<span class="tabular-nums text-[var(--ai-ink-2)]">{progressPct}%</span>
+						</div>
+						<div
+							class="mt-2 h-1.5 w-full border border-[var(--ai-line)] bg-[var(--ai-void)]"
+							role="progressbar"
+							aria-valuenow={series.publishedCount}
+							aria-valuemin={0}
+							aria-valuemax={series.totalParts}
+							aria-label={`${series.publishedCount} of ${series.totalParts} parts published`}
+						>
+							<div
+								class="h-full bg-[var(--ai-signal)]"
+								style={`width: ${Math.max(progressPct, 4)}%`}
+							></div>
+						</div>
+					</div>
+
+					{series.companions.length > 0 && (
+						<div class="mt-6 border-t border-[var(--ai-line-soft)] pt-4">
+							<p class="font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+								Companion Primer
+							</p>
+							<a
+								href={series.companions[0].href}
+								class="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ai-link)] transition hover:text-[var(--ai-signal)]"
+							>
+								<span>{series.companions[0].title}</span>
+								<span aria-hidden="true">→</span>
+							</a>
+						</div>
+					)}
+				</div>
+
+				<div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--ai-line-soft)] pt-5">
+					<a class="ai-btn" href={startHref}>
+						{startLabel}
+						<span aria-hidden="true">→</span>
+					</a>
+					<a class="ai-link ai-link--mono" href={series.href}>
+						View Full Series <span aria-hidden="true">→</span>
+					</a>
+				</div>
+			</div>
+
+			<div class="border border-[var(--ai-line)] bg-[var(--ai-shell)]">
+				<div class="flex items-center justify-between border-b border-[var(--ai-line)] px-4 py-2.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+					<span>Architecture Roadmap</span>
+					<span class="tabular-nums">{series.totalParts} parts</span>
+				</div>
+				<ol class="divide-y divide-[var(--ai-line-soft)]">
+					{series.parts.map((part) => (
+						<li>
+							{part.published && part.href ? (
+								<a
+									href={part.href}
+									class="group flex items-start justify-between gap-3 px-4 py-3 transition hover:bg-[var(--ai-panel-2)]"
+								>
+									<span class="flex min-w-0 items-start gap-3">
+										<span class="mt-0.5 shrink-0 font-mono text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[var(--ai-signal)] tabular-nums">
+											{String(part.partNumber).padStart(2, '0')}
+										</span>
+										<span class="min-w-0">
+											<span class="block text-sm font-semibold leading-snug text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
+												{part.title}
+											</span>
+										</span>
+									</span>
+									<span class="ai-tag ai-tag--live shrink-0 !px-1.5 !py-0.5 !text-[0.55rem]">Live</span>
+								</a>
+							) : (
+								<div class="flex items-start justify-between gap-3 px-4 py-2.5">
+									<span class="flex min-w-0 items-start gap-3">
+										<span class="mt-0.5 shrink-0 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-[var(--ai-ink-4)] tabular-nums">
+											{String(part.partNumber).padStart(2, '0')}
+										</span>
+										<span class="min-w-0 truncate text-xs leading-snug text-[var(--ai-ink-3)]" title={part.title}>
+											{part.title}
+										</span>
+									</span>
+									<span class="shrink-0 font-mono text-[0.55rem] uppercase tracking-[0.14em] text-[var(--ai-ink-4)]">
+										Next
+									</span>
+								</div>
+							)}
+						</li>
+					))}
+				</ol>
+			</div>
+		</div>
+	</div>
+</section>

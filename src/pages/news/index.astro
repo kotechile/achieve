@@ -2,20 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import DispatchLog from '../../components/DispatchLog.astro';
-import { fetchPostsByKind, byNewest } from '../../lib/wordpress';
+import { getSiteStats } from '../../lib/site-stats';
 
 /**
  * The news fleet: dated dispatches, newest first.
- *
- * This route exists because one reverse-chronological archive cannot serve two content lifecycles.
- * 198 of the 222 posts on the shared CMS landed in October 2026 alone, and every one of them
- * pushed the standing analysis further down a list that only knew how to sort by date. The news
- * desk gets its own feed here; the backgrounders live at `/articles/`.
- *
- * Both lists are built from the same CMS tags (`news` / `evergreen` / `review`), so moving a post
- * between them is a tagging decision in the CMS, not a code change.
+ * Reads directly from `getSiteStats()` so counts match Home, Briefs and About identically.
  */
-const posts = (await fetchPostsByKind('news', 500)).sort(byNewest);
+const stats = await getSiteStats();
+const posts = stats.newsPosts;
 
 const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
 const pageUrl = `${siteOrigin}/news/`;
@@ -30,8 +24,8 @@ const newest = (() => {
 ---
 
 <BaseLayout
-	title={`News desk — ${posts.length} dated dispatches | AIChieve`}
-	description="Dated AI, compute and supply-chain dispatches, newest first. The backgrounders that outlive the month they were written live in the article archive."
+	title={`News desk — ${stats.newsCount} dated dispatches | AIChieve`}
+	description="Dated AI, compute and supply-chain dispatches, newest first. Standing operational briefs live in Briefs."
 >
 	<link slot="head" rel="canonical" href={pageUrl} />
 	<JsonLd
@@ -41,24 +35,43 @@ const newest = (() => {
 			'@type': 'CollectionPage',
 			name: 'AIChieve news desk',
 			url: pageUrl,
-			numberOfItems: posts.length
+			numberOfItems: stats.newsCount
 		}}
 	/>
 
 	<section class="pt-4">
 		<p class="ai-label ai-label--signal">News desk</p>
 		<h1 class="ai-display mt-4 max-w-3xl text-[2.2rem] sm:text-4xl lg:text-5xl">
-			{posts.length} dated dispatches
+			{stats.newsCount} dated dispatches
 		</h1>
 		<p class="ai-lede mt-5">
-			Each one answers a single question with a number and retires when the number moves.
+			Each dispatch answers one operational question with a number and retires when the number moves.
 			{newest && <span> Most recent: {newest}.</span>}
 		</p>
 		<p class="ai-lede mt-3">
-			The backgrounders these dispatches sit on top of are kept in the
-			<a href="/articles/" class="ai-link">article archive</a>.
+			Standing models live in <a href="/articles/" class="ai-link">Operational Briefs</a>
+			({stats.briefsCount}); multi-part architectures live in <a href="/series/" class="ai-link">Series</a>.
 		</p>
 	</section>
 
-	<DispatchLog posts={posts} eyebrow="News desk" title="Newest first" id="news-desk" scrollable={false} />
+	<nav class="mt-10 flex flex-wrap gap-2" aria-label="Core domains">
+		{
+			stats.corePillars.map((domain) => (
+				<a
+					href={`/categories/${domain.slug}/`}
+					class="ai-tag !py-1.5 transition hover:border-[var(--ai-signal)] hover:text-[var(--ai-signal)]"
+				>
+					{domain.name} · {domain.postCount}
+				</a>
+			))
+		}
+	</nav>
+
+	<DispatchLog
+		posts={posts}
+		eyebrow="News desk"
+		title="Newest first"
+		id="news-desk"
+		scrollable={false}
+	/>
 </BaseLayout>

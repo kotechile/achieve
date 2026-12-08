@@ -2,16 +2,18 @@
  * WordPress category structure for aichieve.net.
  *
  * Reads the live taxonomy and keeps only the domains this property owns (see
- * `site-content.ts`). The shared install also carries giniloh.com's consumer categories, so
- * the allow-list is what stops a personal-finance category appearing in the enterprise
- * navigation.
- *
- * Unlike giniloh's original version there is no CSV fallback: the CSV was a pre-REST stopgap,
- * and silently serving a stale file when the API is down is worse than serving a clearly
- * labelled empty state.
+ * `site-content.ts`). Post counts are computed directly from the unified `getSiteStats()`
+ * dataset rather than capped per-category REST fetches, guaranteeing zero count drift and
+ * ensuring domains with 0 posts (such as `career-ai-resilience`) stay hidden.
  */
-import { fetchAllCategories, fetchPostsByCategory } from './wordpress';
-import { OWNED_CATEGORY_SLUGS } from './site-content';
+import { fetchAllCategories, type WordPressPost } from './wordpress';
+import {
+	OWNED_CATEGORY_SLUGS,
+	CORE_PILLARS,
+	resolveCorePillarSlug,
+	type CorePillarSlug
+} from './site-content';
+import { getSiteStats } from './site-stats';
 
 export interface CategoryRecord {
 	id: string;
@@ -23,9 +25,12 @@ export interface CategoryRecord {
 	wordpressCategoryId: number | null;
 	postCount: number;
 	children: CategoryRecord[];
+	/** Posts belonging to this category route, computed from the unified build-time dataset. */
+	posts: WordPressPost[];
 }
 
 const OWNED = new Set<string>(OWNED_CATEGORY_SLUGS);
+const CORE_PILLAR_SLUGS = new Set<string>(CORE_PILLARS.map((pillar) => pillar.slug));
 
 export const CATEGORIES_UNAVAILABLE: CategoryRecord[] = [
 	{
@@ -38,14 +43,15 @@ export const CATEGORIES_UNAVAILABLE: CategoryRecord[] = [
 		parentCategoryId: null,
 		wordpressCategoryId: null,
 		postCount: 0,
-		children: []
+		children: [],
+		posts: []
 	}
 ];
 
 let cache: Promise<CategoryRecord[]> | undefined;
 
 async function loadCategories(): Promise<CategoryRecord[]> {
-	const live = await fetchAllCategories(100);
+	const [live, stats] = await Promise.all([fetchAllCategories(100), getSiteStats()]);
 
 	if (!live.length) {
 		return CATEGORIES_UNAVAILABLE;
@@ -55,6 +61,15 @@ async function loadCategories(): Promise<CategoryRecord[]> {
 	const byId = new Map<string, CategoryRecord>();
 
 	for (const category of kept) {
+		// Core pillars pull consolidated posts (including mapped legacy/minor categories) so the
+		// 3 public pillar pages account for 100% of owned dispatches. Non-pillar owned routes
+		// (like `business-automation-operations`) still keep their exact raw category posts so
+		// existing bookmarks never break.
+		const isCorePillar = CORE_PILLAR_SLUGS.has(category.slug);
+		const matchingPosts = isCorePillar
+			? stats.allPosts.filter((post) => resolveCorePillarSlug(post.categorySlug) === (category.slug as CorePillarSlug))
+			: stats.allPosts.filter((post) => post.categorySlug === category.slug);
+
 		byId.set(String(category.id), {
 			id: String(category.id),
 			name: category.name,
@@ -63,11 +78,9 @@ async function loadCategories(): Promise<CategoryRecord[]> {
 			level: category.parent ? 2 : 1,
 			parentCategoryId: category.parent ? String(category.parent) : null,
 			wordpressCategoryId: category.id,
-			// Placeholder: recomputed from this property's own posts below. WordPress' `count` field
-			// is the SHARED install's total, which is why the AI domain advertised 48 dispatches while
-			// its own page listed 47.
-			postCount: 0,
-			children: []
+			postCount: matchingPosts.length,
+			children: [],
+			posts: matchingPosts
 		});
 	}
 
@@ -77,23 +90,22 @@ async function loadCategories(): Promise<CategoryRecord[]> {
 		}
 	}
 
-	// Counts are read from THIS property's posts, via a fetcher that applies the ownership
-	// allow-list. The board prints "Counts are read from the live CMS" — true, and exactly why the
-	// live CMS's own `count` cannot be used: it counts both properties.
-	for (const record of byId.values()) {
-		if (record.wordpressCategoryId == null) {
-			record.postCount = 0;
-			continue;
-		}
-		const owned = await fetchPostsByCategory([record.wordpressCategoryId], 100);
-		record.postCount = owned.length;
-	}
-
-	// A parent's own count excludes posts filed to its children, which understates the domain.
-	// Roll the children up so the board reports the real volume.
+	// Roll child posts into parent routes (e.g. `artificial-intelligence-future-of-work`) without
+	// duplicating post ids.
 	for (const record of byId.values()) {
 		if (record.children.length) {
-			record.postCount += record.children.reduce((sum, child) => sum + child.postCount, 0);
+			const seen = new Set(record.posts.map((post) => post.id));
+			const merged = [...record.posts];
+			for (const child of record.children) {
+				for (const post of child.posts) {
+					if (!seen.has(post.id)) {
+						seen.add(post.id);
+						merged.push(post);
+					}
+				}
+			}
+			record.posts = merged;
+			record.postCount = merged.length;
 		}
 	}
 
@@ -108,17 +120,13 @@ export async function getAllCategories() {
 export async function getTopLevelCategories() {
 	const categories = await getAllCategories();
 	return categories
-		.filter((category) => !category.parentCategoryId)
+		.filter((category) => !category.parentCategoryId && category.postCount > 0)
 		.sort((left, right) => left.name.localeCompare(right.name));
 }
 
 /**
- * The domains that will actually have a page.
- *
- * `postCount > 0` is the rule the route builder uses, so it is the rule a template must use before
- * emitting a link: an article filed under a domain whose dispatches live on the other property, or a
- * child domain with nothing filed to it, would otherwise render a link to a page that is never
- * built. Four such links existed in the build.
+ * The domains that will actually have a page (`postCount > 0`).
+ * Automatically hides empty categories such as `career-ai-resilience`.
  */
 export async function getPageableCategories() {
 	const categories = await getAllCategories();
@@ -136,8 +144,7 @@ export async function getCategoryBySlug(slug: string) {
 }
 
 /**
- * Every category id a domain page must read, including its children. Shared posts filed to a
- * child still belong on the parent domain page.
+ * Every category id a domain page must read, including its children.
  */
 export function categoryIdsFor(category: CategoryRecord): number[] {
 	return [category.wordpressCategoryId, ...category.children.map((c) => c.wordpressCategoryId)].filter(

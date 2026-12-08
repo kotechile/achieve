@@ -1,25 +1,17 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import JsonLd from '../components/JsonLd.astro';
-import HeroConsole from '../components/HeroConsole.astro';
-import DomainBoard from '../components/DomainBoard.astro';
-import DispatchLog from '../components/DispatchLog.astro';
-import { getTopLevelCategories } from '../lib/categories';
+import FeaturedSeriesSpotlight from '../components/FeaturedSeriesSpotlight.astro';
+import { getSiteStats } from '../lib/site-stats';
 import { calculators } from '../lib/calculators/metadata';
-import { PRO_APPS, appUrl } from '../lib/apps';
+import { PUBLIC_PRO_APPS } from '../lib/apps';
 import { OVERVIEW } from '../lib/overview';
-import { fetchLatestPosts } from '../lib/wordpress';
-import { OWNED_POST_SLUGS, SITE_AUTHOR } from '../lib/site-content';
+import { SITE_AUTHOR, resolveCorePillar } from '../lib/site-content';
 
-const [topLevel, latest] = await Promise.all([getTopLevelCategories(), fetchLatestPosts(14)]);
-
-// Tiles are the domains a reader can actually browse: top-level categories that have no
-// children of their own, plus every child. Showing a parent *and* its children would report
-// the same dispatches twice.
-const displayDomains = [
-	...topLevel.filter((category) => category.children.length === 0),
-	...topLevel.flatMap((category) => category.children)
-].sort((left, right) => (right.postCount ?? 0) - (left.postCount ?? 0));
+const stats = await getSiteStats();
+const latestNews = stats.newsPosts.slice(0, 6);
+const latestBriefs = stats.briefsPosts.slice(0, 5);
+const featuredHref = stats.featuredSeries?.href ?? '/series/';
 
 const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
 
@@ -28,160 +20,236 @@ const websiteSchema = {
 	'@type': 'WebSite',
 	name: 'AIChieve',
 	url: `${siteOrigin}/`,
-	description:
-		'An independent applied AI and operations lab: human-in-the-loop research, deterministic client-side calculators and file-based audit prototypes.'
+	description: OVERVIEW.subheadline
 };
+
+function formatShortDate(dateStr: string | null) {
+	if (!dateStr) return '—';
+	try {
+		return new Date(dateStr).toLocaleDateString('en-US', {
+			month: 'short',
+			day: 'numeric'
+		});
+	} catch {
+		return '—';
+	}
+}
 ---
 
 <BaseLayout
-	title="AIChieve — Applied AI, Supply Chain & Operations Lab"
-	description={`An independent applied AI and operations lab by ${SITE_AUTHOR.name}. Human-in-the-loop research, deterministic client-side calculators and file-based audit prototypes for supply chain, AI compute and enterprise data.`}
+	title="AIChieve — Applied AI, Supply Chain & ERP Architecture Desk"
+	description={`An independent engineering desk by ${SITE_AUTHOR.name}. Flagship supply chain blueprints, primary-source operational briefs, and daily field dispatches.`}
 >
 	<link slot="head" rel="canonical" href={`${siteOrigin}/`} />
 	<JsonLd slot="head" data={websiteSchema} />
 
-	<HeroConsole
-		domains={displayDomains.map((domain) => ({
-			name: domain.name,
-			slug: domain.slug,
-			postCount: domain.postCount
-		}))}
-		dispatchCount={OWNED_POST_SLUGS.size}
-		engineCount={calculators.length}
-		appCount={PRO_APPS.length}
-	/>
-
-	<DomainBoard
-		domains={displayDomains.map((domain) => ({
-			name: domain.name,
-			slug: domain.slug,
-			description: domain.description,
-			postCount: domain.postCount
-		}))}
-	/>
-
-	{/* The lab's own architecture, stated once and plainly: this is what separates a sandbox
-	    from a content farm, and a reader deciding whether to trust a dispatch should not have
-	    to go to /about to find it. Terminal chrome on purpose — it sits beside the coverage
-	    board as instrumentation, not as a marketing band. */}
-	<section class="mt-20" aria-labelledby="hitl-heading">
-		<div class="ai-panel ai-panel--cap">
-			<div
-				class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ai-line)] px-4 py-3"
-			>
-				<h2
-					id="hitl-heading"
-					class="font-mono text-[0.62rem] uppercase tracking-[0.2em] text-[var(--ai-ink-3)]"
+	{/* 1 · Compact Identity Strip (Above the Fold) */}
+	<section class="pt-4 sm:pt-6" aria-labelledby="hero-heading">
+		<div class="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end lg:gap-12">
+			<div>
+				<p class="ai-label ai-label--signal ai-rise">{OVERVIEW.eyebrow}</p>
+				<h1
+					id="hero-heading"
+					class="ai-display ai-display--hero ai-rise ai-rise--2 mt-4 max-w-4xl text-[1.95rem] sm:text-[2.6rem] lg:text-[3.05rem]"
 				>
-					{OVERVIEW.architecture.kicker}
-				</h2>
-				<span class="ai-tag ai-tag--live">
-					<span class="ai-lamp" aria-hidden="true"></span>
-					Human verified
-				</span>
-			</div>
-
-			<div class="grid gap-6 p-5 sm:p-6 lg:grid-cols-[0.62fr_0.38fr] lg:items-center">
-				<p class="text-sm leading-relaxed text-[var(--ai-ink-2)]" style="text-wrap: pretty">
-					{OVERVIEW.architecture.body}
+					{OVERVIEW.headline}
+				</h1>
+				<p class="ai-lede ai-rise ai-rise--3 mt-4 max-w-2xl">
+					{OVERVIEW.subheadline}
 				</p>
-
-				<ol
-					class="grid grid-cols-2 gap-2 font-mono text-[0.6rem] uppercase tracking-[0.14em] text-[var(--ai-ink-4)] sm:grid-cols-4 lg:grid-cols-2"
-				>
-					{OVERVIEW.architecture.steps.map((step, index) => (
-						<li class="flex items-center gap-2 border border-[var(--ai-line-soft)] px-2.5 py-2">
-							<span class="text-[var(--ai-signal)]">{String(index + 1).padStart(2, '0')}</span>
-							<span class="text-[var(--ai-ink-2)]">{step}</span>
-						</li>
-					))}
-				</ol>
-			</div>
-		</div>
-	</section>
-
-	<section class="mt-20" aria-labelledby="engines-heading">
-		<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-			<div>
-				<p class="ai-label">Tool register</p>
-				<h2 id="engines-heading" class="ai-display mt-3 text-2xl sm:text-3xl">
-					Put a number on it
-				</h2>
-			</div>
-			<a class="ai-link text-sm" href="/tools/">
-				All tools <span aria-hidden="true">→</span>
-			</a>
-		</div>
-
-		<div class="mt-6 grid gap-4 lg:grid-cols-2">
-			{
-				calculators.map((tool) => (
-					<a
-						href={tool.href}
-						class="ai-panel ai-panel--cap ai-panel--interactive group flex min-h-56 flex-col justify-between p-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ai-signal)]"
-					>
-						<div>
-							<div class="flex items-center justify-between gap-4">
-								<span class="ai-label">{tool.domainCategory}</span>
-								<span class="ai-tag ai-tag--live">{tool.status}</span>
-							</div>
-							<h3 class="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
-								{tool.title}
-							</h3>
-							<p class="mt-3 text-sm leading-relaxed text-[var(--ai-ink-2)]">{tool.description}</p>
-						</div>
-						<span class="mt-6 inline-flex items-center gap-1.5 border-t border-[var(--ai-line-soft)] pt-4 font-mono text-[0.65rem] font-bold uppercase tracking-[0.16em] text-[var(--ai-ink-3)] transition group-hover:text-[var(--ai-signal)]">
-							{tool.utility}
-							<span aria-hidden="true" class="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>
-						</span>
+				<div class="ai-rise ai-rise--4 mt-6 flex flex-wrap items-center gap-x-7 gap-y-2">
+					<a class="ai-btn" href={featuredHref}>
+						Read Featured Series
+						<span aria-hidden="true">→</span>
 					</a>
-				))
-			}
-		</div>
-	</section>
-
-	<section class="mt-20" aria-labelledby="apps-heading">
-		<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-			<div>
-				<p class="ai-label">PRO apps</p>
-				<h2 id="apps-heading" class="ai-display mt-3 text-2xl sm:text-3xl">Test the file, not the story</h2>
+					<a
+						class="ai-link ai-link--mono"
+						href={SITE_AUTHOR.linkedin}
+						rel="me noopener"
+						target="_blank"
+					>
+						Connect on LinkedIn <span aria-hidden="true">↗</span>
+					</a>
+				</div>
 			</div>
-			<a class="ai-link text-sm" href="/apps/">
-				App directory <span aria-hidden="true">→</span>
-			</a>
-		</div>
 
-		<ul class="mt-6 divide-y divide-[var(--ai-line-soft)] border-y border-[var(--ai-line)]">
-			{
-				PRO_APPS.map((app) => (
-					<li>
+			{/* Unified build-time desk telemetry — every page reads from getSiteStats() */}
+			<div class="ai-rise ai-rise--3 border-t border-[var(--ai-line)] pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+				<div class="grid grid-cols-3 gap-4">
+					<a class="ai-kpi" href="/series/">
+						<span class="ai-kpi__value ai-kpi__value--signal">{stats.seriesCount}</span>
+						<span class="ai-label">Series</span>
+						<span class="ai-kpi__sub">Flagship blueprint</span>
+					</a>
+					<a class="ai-kpi border-l border-[var(--ai-line-soft)] pl-4" href="/articles/">
+						<span class="ai-kpi__value">{stats.briefsCount}</span>
+						<span class="ai-label">Briefs</span>
+						<span class="ai-kpi__sub">Standing models</span>
+					</a>
+					<a class="ai-kpi border-l border-[var(--ai-line-soft)] pl-4" href="/news/">
+						<span class="ai-kpi__value">{stats.newsCount}</span>
+						<span class="ai-label">News</span>
+						<span class="ai-kpi__sub">Dated dispatches</span>
+					</a>
+				</div>
+				<div class="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--ai-line-soft)] pt-4">
+					{stats.corePillars.map((pillar) => (
 						<a
-							href={appUrl(app.path)}
-							rel="noopener"
-							class="group flex flex-col gap-2 py-5 transition hover:bg-[var(--ai-panel-2)] sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-4"
+							href={`/categories/${pillar.slug}/`}
+							class="ai-tag transition hover:border-[var(--ai-signal)] hover:text-[var(--ai-signal)]"
 						>
-							<span class="min-w-0">
-								<span class="flex items-center gap-2">
-									<span class="text-lg font-bold tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
-										{app.name}
-									</span>
-									<span class="ai-tag ai-tag--pro">PRO</span>
-								</span>
-								<span class="mt-1 block text-sm leading-relaxed text-[var(--ai-ink-2)]">{app.tagline}</span>
-							</span>
-							<span class="shrink-0 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
-								{app.audience}
-							</span>
+							<span>{pillar.shortName}</span>
+							<span class="text-[var(--ai-ink-4)] tabular-nums">{pillar.postCount}</span>
 						</a>
-					</li>
-				))
-			}
-		</ul>
+					))}
+				</div>
+			</div>
+		</div>
 	</section>
 
-	<DispatchLog posts={latest} eyebrow="Dispatch log" title="Latest operations dispatches" />
+	{/* 2 · Featured Series Spotlight (Pinned Hero Module) */}
+	{stats.featuredSeries && (
+		<FeaturedSeriesSpotlight series={stats.featuredSeries} headingId="featured-series-heading" />
+	)}
 
-	<section class="mt-20 border-t border-[var(--ai-line)] pt-10">
+	{/* 3 · Two-Column Intelligence Feed */}
+	<section class="mt-16" aria-label="Intelligence feed">
+		<div class="grid gap-8 lg:grid-cols-12 lg:items-start">
+			{/* Left Column — Latest News (Dated Dispatches) */}
+			<div class="lg:col-span-6" aria-labelledby="latest-news-heading">
+				<div class="flex items-end justify-between gap-4 border-b border-[var(--ai-line)] pb-4">
+					<div>
+						<p class="ai-label ai-label--signal">Daily Radar</p>
+						<h2 id="latest-news-heading" class="ai-display mt-2 text-xl sm:text-2xl">
+							Latest News
+						</h2>
+					</div>
+					<a class="ai-link font-mono text-xs uppercase tracking-[0.14em]" href="/news/">
+						All news <span aria-hidden="true">→</span>
+					</a>
+				</div>
+
+				{latestNews.length ? (
+					<ul class="ai-panel mt-4 divide-y divide-[var(--ai-line-soft)]">
+						{latestNews.map((post) => {
+							const pillar = resolveCorePillar(post.categorySlug);
+							return (
+								<li>
+									<a
+										href={`/${post.slug}/`}
+										class="group flex items-start gap-4 px-4 py-3.5 transition hover:bg-[var(--ai-panel-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ai-signal)]"
+									>
+										<time
+											datetime={post.date || ''}
+											class="mt-0.5 w-14 shrink-0 font-mono text-[0.62rem] uppercase tracking-[0.12em] text-[var(--ai-ink-4)] tabular-nums"
+										>
+											{formatShortDate(post.date)}
+										</time>
+										<div class="min-w-0 flex-1">
+											<span class="block font-mono text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[var(--ai-signal)]">
+												{pillar?.shortName ?? 'Operations'}
+											</span>
+											<span class="mt-1 block text-sm font-semibold leading-snug tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
+												{post.title}
+											</span>
+										</div>
+										<span
+											aria-hidden="true"
+											class="mt-1 shrink-0 text-xs text-[var(--ai-ink-4)] transition group-hover:translate-x-1 group-hover:text-[var(--ai-signal)]"
+										>
+											→
+										</span>
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+				) : (
+					<div class="ai-panel mt-4 p-5">
+						<p class="font-mono text-xs text-[var(--ai-ink-3)]">&gt; No dated dispatches available.</p>
+					</div>
+				)}
+			</div>
+
+			{/* Right Column — Latest Briefs (Standing Backgrounders) */}
+			<div class="lg:col-span-6" aria-labelledby="latest-briefs-heading">
+				<div class="flex items-end justify-between gap-4 border-b border-[var(--ai-line)] pb-4">
+					<div>
+						<p class="ai-label">Standing Backgrounders</p>
+						<h2 id="latest-briefs-heading" class="ai-display mt-2 text-xl sm:text-2xl">
+							Latest Briefs
+						</h2>
+					</div>
+					<a class="ai-link font-mono text-xs uppercase tracking-[0.14em]" href="/articles/">
+						All briefs <span aria-hidden="true">→</span>
+					</a>
+				</div>
+
+				{latestBriefs.length ? (
+					<ul class="ai-panel mt-4 divide-y divide-[var(--ai-line-soft)]">
+						{latestBriefs.map((post) => {
+							const pillar = resolveCorePillar(post.categorySlug);
+							return (
+								<li>
+									<a
+										href={`/${post.slug}/`}
+										class="group block px-4 py-4 transition hover:bg-[var(--ai-panel-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ai-signal)]"
+									>
+										<div class="flex items-center justify-between gap-3">
+											<span class="font-mono text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[var(--ai-signal)]">
+												{pillar?.shortName ?? 'Operations'}
+											</span>
+											<span
+												aria-hidden="true"
+												class="text-xs text-[var(--ai-ink-4)] transition group-hover:translate-x-1 group-hover:text-[var(--ai-signal)]"
+											>
+												→
+											</span>
+										</div>
+										<span class="mt-1.5 block text-sm font-semibold leading-snug tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
+											{post.title}
+										</span>
+										{post.excerpt && (
+											<span class="mt-1.5 block line-clamp-1 text-xs leading-relaxed text-[var(--ai-ink-2)]">
+												{post.excerpt}
+											</span>
+										)}
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+				) : (
+					<div class="ai-panel mt-4 p-5">
+						<p class="font-mono text-xs text-[var(--ai-ink-3)]">&gt; No standing briefs available.</p>
+					</div>
+				)}
+			</div>
+		</div>
+	</section>
+
+	{/* 4 · Compact Applied Lab Strip (replaces the full 7-card Tool grid & 8-card PRO app list) */}
+	<section class="mt-16" aria-labelledby="applied-lab-heading">
+		<div class="ai-panel flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+			<div class="min-w-0">
+				<p id="applied-lab-heading" class="ai-label ai-label--signal">Applied Lab</p>
+				<p class="mt-1.5 text-sm leading-relaxed text-[var(--ai-ink-2)]">
+					{calculators.length} browser-side calculators and {PUBLIC_PRO_APPS.length} file-audit prototypes built to support these models.
+				</p>
+			</div>
+			<div class="flex shrink-0 flex-wrap items-center gap-5">
+				<a class="ai-link font-mono text-xs uppercase tracking-[0.14em]" href="/tools/">
+					Explore the Lab <span aria-hidden="true">→</span>
+				</a>
+				<a class="ai-link font-mono text-xs uppercase tracking-[0.14em] text-[var(--ai-ink-3)]" href="/apps/">
+					Audit Prototypes <span aria-hidden="true">→</span>
+				</a>
+			</div>
+		</div>
+	</section>
+
+	{/* 5 · Compact Built by Jorge Fernandez Ilufi / giniloh.com Cross-Link Block */}
+	<section class="mt-16 border-t border-[var(--ai-line)] pt-10">
 		<div class="grid gap-8 lg:grid-cols-[0.45fr_0.55fr]">
 			<div>
 				<p class="ai-label">Built by {SITE_AUTHOR.name} · Two properties, one methodology</p>
@@ -192,101 +260,21 @@ const websiteSchema = {
 					Career moves, compensation and equity modelling, expat tax regimes, lease exits and
 					personal cost-per-use decisions live on giniloh.com. Same method, personal money.
 				</p>
-				<a class="ai-link mt-5 text-sm" href="https://giniloh.com" rel="noopener">
+				<a class="ai-link mt-4 text-sm" href="https://giniloh.com" rel="noopener">
 					giniloh.com — the quantified professional <span aria-hidden="true">→</span>
 				</a>
 				<p class="mt-5 border-t border-[var(--ai-line-soft)] pt-5 text-sm leading-relaxed text-[var(--ai-ink-2)]">
-					This side is my working lab: supply chain operations, enterprise systems architecture,
-					data and applied AI. The engines, the pipelines and the audit prototypes are built and
-					maintained here by
+					This side is my working desk: supply chain operations, enterprise systems architecture,
+					data and applied AI. Maintained by
 					<a class="font-semibold text-[var(--ai-link)] transition hover:text-[var(--ai-signal)]" href={SITE_AUTHOR.href}
 						>{SITE_AUTHOR.name}</a
-					>, a systems architect working across supply chain and enterprise data.
-					<a class="ai-link" href="/about/">How the lab works →</a>
-					<a class="ai-link" href={SITE_AUTHOR.linkedin} rel="me noopener" target="_blank"
+					>.
+					<a class="ai-link ml-2" href="/about/">About the desk →</a>
+					<a class="ai-link ml-3" href={SITE_AUTHOR.linkedin} rel="me noopener" target="_blank"
 						>LinkedIn ↗</a
 					>
 				</p>
 			</div>
 		</div>
 	</section>
-
-	{/*
-		Coverage board → dispatch log filter.
-
-		Progressive enhancement: with no JS the board is inert and the page reads exactly as
-		before. Nothing here is required to reach any content — the category pages are the real
-		navigation, this just saves the scroll. Escape clears, and the pressed row is announced
-		via aria-pressed so it works from the keyboard.
-	*/}
-	<script>
-		(() => {
-			const board = document.getElementById('coverage-board');
-			const stream = document.getElementById('dispatch-stream');
-			if (!board || !stream) return;
-
-			const rows = Array.from(board.querySelectorAll<HTMLButtonElement>('[data-filter-domain]'));
-			const items = Array.from(stream.querySelectorAll<HTMLElement>('article[data-domain]'));
-			const note = document.querySelector<HTMLElement>('.ai-filter-note');
-			const noteName = document.getElementById('dispatch-filter-name');
-			const clearBtn = document.getElementById('dispatch-filter-clear');
-			const countEl = document.getElementById('dispatch-count');
-			const total = items.length;
-
-			let active = '';
-
-			const apply = (domain: string) => {
-				active = domain;
-				let shown = 0;
-
-				items.forEach((item) => {
-					const match = !domain || item.dataset.domain === domain;
-					item.hidden = !match;
-					if (match) shown += 1;
-				});
-
-				rows.forEach((row) => {
-					row.setAttribute('aria-pressed', row.dataset.filterDomain === domain ? 'true' : 'false');
-				});
-
-				if (note && noteName) {
-					if (domain) {
-						const label = rows
-							.find((row) => row.dataset.filterDomain === domain)
-							?.querySelector('.ai-board-row__name')
-							?.textContent?.trim();
-						noteName.textContent = `${label ?? domain} · ${shown} dispatches`;
-						note.hidden = false;
-						note.classList.remove('hidden');
-						note.classList.add('flex');
-					} else {
-						noteName.textContent = '—';
-						note.hidden = true;
-						note.classList.add('hidden');
-						note.classList.remove('flex');
-					}
-				}
-
-				if (countEl) {
-					countEl.textContent = domain
-						? `${shown} of ${total} shown · filtered`
-						: `${total} in feed · newest first`;
-				}
-			};
-
-			rows.forEach((row) => {
-				row.addEventListener('click', () => {
-					const domain = row.dataset.filterDomain ?? '';
-					// Clicking the active row clears, so the board is its own toggle.
-					apply(active === domain ? '' : domain);
-				});
-			});
-
-			clearBtn?.addEventListener('click', () => apply(''));
-
-			document.addEventListener('keydown', (event) => {
-				if (event.key === 'Escape' && active) apply('');
-			});
-		})();
-	</script>
 </BaseLayout>

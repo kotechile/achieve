@@ -2,18 +2,20 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import JsonLd from '../components/JsonLd.astro';
 import { OVERVIEW } from '../lib/overview';
-import { SIBLING_SITE, SITE_AUTHOR, OWNED_POST_SLUGS } from '../lib/site-content';
-import { PRO_APPS } from '../lib/apps';
+import { SIBLING_SITE, SITE_AUTHOR } from '../lib/site-content';
+import { getSiteStats } from '../lib/site-stats';
+import { PUBLIC_PRO_APPS } from '../lib/apps';
 import { calculators } from '../lib/calculators/metadata';
 
+const stats = await getSiteStats();
 const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
 const pageUrl = `${siteOrigin}/about/`;
 const authorUrl = `${siteOrigin}${SITE_AUTHOR.href}`;
 ---
 
 <BaseLayout
-	title="About the lab — applied AI & operations engineering | AIChieve"
-	description={`AIChieve is an independent applied AI and operations lab by ${SITE_AUTHOR.name}: human-in-the-loop research, deterministic client-side engines and file-based audit prototypes.`}
+	title="About — Applied AI, Supply Chain & ERP Architecture Desk | AIChieve"
+	description={`AIChieve is an independent engineering desk by ${SITE_AUTHOR.name}: multi-part supply chain blueprints, primary-source briefs, and human-in-the-loop field dispatches.`}
 >
 	<link slot="head" rel="canonical" href={pageUrl} />
 	<JsonLd
@@ -48,26 +50,30 @@ const authorUrl = `${siteOrigin}${SITE_AUTHOR.href}`;
 		</p>
 	</section>
 
-	<div class="mt-12 grid gap-4 sm:grid-cols-3">
+	{/* Unified build-time counts from getSiteStats() — guaranteed match with Home, Briefs & News */}
+	<div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+		<a class="ai-panel ai-panel--interactive p-6" href="/series/">
+			<p class="ai-kpi__value ai-kpi__value--signal">{stats.seriesCount}</p>
+			<p class="ai-label mt-2">Flagship Series</p>
+		</a>
+		<a class="ai-panel ai-panel--interactive p-6" href="/articles/">
+			<p class="ai-kpi__value">{stats.briefsCount}</p>
+			<p class="ai-label mt-2">Operational Briefs</p>
+		</a>
+		<a class="ai-panel ai-panel--interactive p-6" href="/news/">
+			<p class="ai-kpi__value">{stats.newsCount}</p>
+			<p class="ai-label mt-2">News Dispatches</p>
+		</a>
 		<div class="ai-panel p-6">
-			<p class="ai-kpi__value">{OWNED_POST_SLUGS.size}</p>
-			<p class="ai-label mt-2">Operations dispatches</p>
-		</div>
-		<div class="ai-panel p-6">
-			<p class="ai-kpi__value">{calculators.length}</p>
-			<p class="ai-label mt-2">Free deterministic engines</p>
-		</div>
-		<div class="ai-panel p-6">
-			<p class="ai-kpi__value ai-kpi__value--signal">{PRO_APPS.length}</p>
-			<p class="ai-label mt-2">PRO audit prototypes</p>
+			<p class="ai-kpi__value">{stats.totalDispatches}</p>
+			<p class="ai-label mt-2">Total Dispatches</p>
 		</div>
 	</div>
 
-	{/* 01 — what the sandbox is. The three-column meta strip exists so the scale is legible
-	    without inflating it: one builder, one pipeline fleet, one property. */}
+	{/* 01 — what the desk is */}
 	<section class="mt-20 grid gap-10 lg:grid-cols-[0.38fr_0.62fr]" aria-labelledby="lab-heading">
 		<div>
-			<p class="ai-label ai-label--signal">// 01 The Lab</p>
+			<p class="ai-label ai-label--signal">// 01 The Desk</p>
 			<h2 id="lab-heading" class="ai-display mt-3 text-2xl sm:text-3xl">{OVERVIEW.lab.title}</h2>
 			<p class="mt-4 text-sm leading-relaxed text-[var(--ai-ink-2)]">{OVERVIEW.originStory}</p>
 		</div>
@@ -85,8 +91,8 @@ const authorUrl = `${siteOrigin}${SITE_AUTHOR.href}`;
 					<dd class="mt-1.5 text-sm font-semibold text-[var(--ai-ink)]">1 architect</dd>
 				</div>
 				<div class="bg-[var(--ai-panel)] px-4 py-4">
-					<dt class="font-mono text-[0.58rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">Drafted by</dt>
-					<dd class="mt-1.5 text-sm font-semibold text-[var(--ai-ink)]">Agent pipelines</dd>
+					<dt class="font-mono text-[0.58rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">Radar &amp; drafts</dt>
+					<dd class="mt-1.5 text-sm font-semibold text-[var(--ai-ink)]">HITL pipelines</dd>
 				</div>
 				<div class="bg-[var(--ai-panel)] px-4 py-4">
 					<dt class="font-mono text-[0.58rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">Verified by</dt>
@@ -96,18 +102,17 @@ const authorUrl = `${siteOrigin}${SITE_AUTHOR.href}`;
 		</div>
 	</section>
 
-	{/* 02 — the guardrails. This is the section a skeptical reader is looking for, so it is
-	    structured as claims with a reason attached rather than three adjectives. */}
+	{/* 02 — the methodology and guardrails */}
 	<section class="mt-20" aria-labelledby="methodology-heading">
 		<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 			<div>
 				<p class="ai-label ai-label--signal">// 02 The Methodology</p>
 				<h2 id="methodology-heading" class="ai-display mt-3 text-2xl sm:text-3xl">
-					How a tool gets made — and what it has to pass
+					How a blueprint or model earns publication
 				</h2>
 			</div>
 			<p class="max-w-sm text-sm leading-relaxed text-[var(--ai-ink-2)]">
-				Where the tools come from, and the gates every one of them passes before it ships.
+				Where the operational questions come from, and the primary-source gates every piece must clear.
 			</p>
 		</div>
 
@@ -126,9 +131,7 @@ const authorUrl = `${siteOrigin}${SITE_AUTHOR.href}`;
 		</div>
 	</section>
 
-	{/* 03 — the builder, then the disclaimer in the same block. The disclaimer is deliberately
-	    prominent: a personal lab publishing vendor-cost analysis needs its independence stated
-	    where the bio is, not buried in a footer. */}
+	{/* 03 — the architect + independence disclaimer */}
 	<section class="mt-20" aria-labelledby="architect-heading">
 		<p class="ai-label ai-label--signal">// 03 The Architect</p>
 		<div class="mt-6 grid gap-10 lg:grid-cols-[0.34fr_0.66fr]">
@@ -186,17 +189,40 @@ const authorUrl = `${siteOrigin}${SITE_AUTHOR.href}`;
 		</div>
 	</section>
 
-	<section class="mt-20 border-t border-[var(--ai-line)] pt-10">
-		<div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-			<div>
-				<h2 class="ai-display text-2xl sm:text-3xl">Start with the arithmetic</h2>
-				<p class="mt-3 max-w-xl text-sm leading-relaxed text-[var(--ai-ink-2)]">
-					Every engine is free, runs in your browser, and takes a few minutes to fill in.
-				</p>
+	{/* 04 — Direct Conversion Path: LinkedIn / Advisory / Architecture Reviews */}
+	<section class="mt-20 border-t border-[var(--ai-line)] pt-10" aria-labelledby="connect-heading">
+		<div class="ai-panel ai-panel--cap p-6 sm:p-8">
+			<div class="grid gap-8 lg:grid-cols-[0.62fr_0.38fr] lg:items-center">
+				<div>
+					<p class="ai-label ai-label--signal">// 04 Connect &amp; Advisory</p>
+					<h2 id="connect-heading" class="ai-display mt-3 text-2xl sm:text-3xl">
+						Compare notes or pressure-test an architecture
+					</h2>
+					<p class="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--ai-ink-2)]">
+						Running into ERP fill-rate blind spots, bitemporal data gaps, or an unverified vendor
+						automation case? Reach out on LinkedIn to compare notes or discuss an independent
+						architecture review.
+					</p>
+					<p class="mt-3 text-xs leading-relaxed text-[var(--ai-ink-3)]">
+						Independent advisory and expert calls stay strictly outside employer proprietary data and
+						direct competitive overlap. Lab models ({calculators.length} calculators, {PUBLIC_PRO_APPS.length}{' '}
+						audit prototypes) remain available in the <a class="ai-link" href="/tools/">Applied Lab</a>.
+					</p>
+				</div>
+				<div class="flex flex-col items-start gap-3 lg:items-end">
+					<a
+						class="ai-btn w-full sm:w-auto"
+						href={SITE_AUTHOR.linkedin}
+						rel="me noopener"
+						target="_blank"
+					>
+						Connect on LinkedIn <span aria-hidden="true">↗</span>
+					</a>
+					<a class="ai-link ai-link--mono" href="/series/">
+						Explore Featured Series <span aria-hidden="true">→</span>
+					</a>
+				</div>
 			</div>
-			<a class="ai-btn" href="/tools/">
-				Open the tool register <span aria-hidden="true">→</span>
-			</a>
 		</div>
 	</section>
 </BaseLayout>

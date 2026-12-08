@@ -1,5 +1,6 @@
 ---
 import type { WordPressPost } from '../lib/wordpress';
+import { resolveCorePillar, resolveCorePillarSlug } from '../lib/site-content';
 
 interface Props {
 	posts: WordPressPost[];
@@ -77,8 +78,12 @@ function formatDate(dateStr: string | null) {
 					role={scrollable ? 'region' : undefined}
 					aria-label={scrollable ? 'Scrollable dispatch log' : undefined}
 				>
-					{sorted.map((post) => (
-						<article class="group" data-domain={post.categorySlug ?? ''}>
+					{sorted.map((post) => {
+						const pillar = resolveCorePillar(post.categorySlug);
+						const domainSlug = resolveCorePillarSlug(post.categorySlug) ?? post.categorySlug ?? '';
+						const domainLabel = pillar?.name ?? post.categoryLabel ?? 'Dispatch';
+						return (
+						<article class="group" data-domain={domainSlug}>
 							<a
 								href={`/${post.slug}/`}
 								class="flex items-start gap-4 px-4 py-4 transition hover:bg-[var(--ai-panel-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ai-signal)] sm:gap-6 sm:px-5"
@@ -87,14 +92,7 @@ function formatDate(dateStr: string | null) {
 									{formatDate(post.date)}
 								</span>
 
-								{/* Small thumbnail, fixed 56x96 box.
-								    The box is deliberately much shorter than the row: the shortest row in the feed
-								    measures 104px at both 500px and 1440px, so this cannot be what makes a row
-								    taller (re-measured after this change — same 104px floor).
-								    `sizes="96px"` is the box's real width, so a phone fetches the 150w derivative
-								    rather than the 1344px original. alt="" because the title sits right beside it.
-								    The empty span is still rendered when a post has no featured image, so the text
-								    column stays aligned down the whole list. */}
+								{/* Small thumbnail, fixed 56x96 box. */}
 								<span class="hidden h-14 w-24 shrink-0 overflow-hidden border border-[var(--ai-line-soft)] bg-[var(--ai-panel-2)] lg:block">
 									{post.featuredImage && (
 										<img
@@ -113,7 +111,7 @@ function formatDate(dateStr: string | null) {
 
 								<span class="min-w-0 flex-1">
 									<span class="block font-mono text-[0.6rem] uppercase tracking-[0.16em] text-[var(--ai-signal)]">
-										{post.categoryLabel ?? 'Dispatch'}
+										{domainLabel}
 									</span>
 									<span class="mt-1.5 block text-pretty text-base font-semibold leading-snug tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
 										{post.title}
@@ -133,7 +131,8 @@ function formatDate(dateStr: string | null) {
 								</span>
 							</a>
 						</article>
-					))}
+						);
+					})}
 				</div>
 			</div>
 		) : (

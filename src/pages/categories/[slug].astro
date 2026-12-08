@@ -2,29 +2,19 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import PostCard from '../../components/PostCard.astro';
-import { getAllCategories, categoryIdsFor } from '../../lib/categories';
-import { fetchPostsByCategory } from '../../lib/wordpress';
+import { getAllCategories } from '../../lib/categories';
 
 export async function getStaticPaths() {
 	const categories = await getAllCategories();
 
-	// Every domain that actually holds dispatches gets a page.
-	//
-	// The previous rule — top-level, or has children — structurally excluded the three child
-	// domains: they are leaves, so they were never built. The hub listed them as unclickable text
-	// while the homepage claimed "94 Dispatches Across 5 domains", so ~40 dispatches had no entry
-	// point at all. `postCount` is now the owned-post count from `lib/categories.ts`, so a domain
-	// with nothing to show is still excluded and cannot become a dead end — the failure mode this
-	// rule used to produce on giniloh.com.
+	// Every owned domain that holds at least one dispatch gets a static route.
+	// Posts come directly from the unified `getSiteStats()` dataset with no 60-post truncation cap.
 	const pageable = categories.filter((category) => category.postCount > 0);
 
-	return Promise.all(
-		pageable.map(async (category) => {
-			const ids = categoryIdsFor(category);
-			const posts = ids.length ? await fetchPostsByCategory(ids, 60) : [];
-			return { params: { slug: category.slug }, props: { category, posts } };
-		})
-	);
+	return pageable.map((category) => ({
+		params: { slug: category.slug },
+		props: { category, posts: category.posts }
+	}));
 }
 
 const { category, posts } = Astro.props;

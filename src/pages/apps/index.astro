@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../../components/JsonLd.astro';
-import { PRO_APPS, appUrl, getAppsBase } from '../../lib/apps';
+import { PUBLIC_PRO_APPS as PRO_APPS, appUrl, getAppsBase } from '../../lib/apps';
 
 const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
 const pageUrl = `${siteOrigin}/apps/`;
@@ -23,7 +23,7 @@ const itemListSchema = {
 
 <BaseLayout
 	title="PRO apps — algorithmic audits that run on your own files | AIChieve"
-	description="Algorithmic audits that run on your own files: AI provider invoices, carrier surcharges, vendor cases, EU e-invoices, Stripe payouts, billed demand, warranty claims and federal reports."
+	description="Algorithmic audits that run on your own files: AI provider invoices, carrier surcharges, warehouse automation business cases, and Stripe payouts."
 >
 	<link slot="head" rel="canonical" href={pageUrl} />
 	<JsonLd slot="head" data={itemListSchema} />

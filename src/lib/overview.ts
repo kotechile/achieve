@@ -36,14 +36,14 @@ export interface OverviewContent {
 }
 
 export const OVERVIEW: OverviewContent = {
-	eyebrow: 'AIChieve // Applied AI & Operations Lab',
-	headline: 'Where supply chain, enterprise data, and human-in-the-loop AI converge.',
+	eyebrow: 'AIChieve // Applied AI & Operations Desk',
+	headline: 'Supply chain systems, ERP data architecture, and applied AI—tested in the open.',
 	subheadline:
-		'An independent engineering sandbox by Jorge Fernandez Ilufi. Exploring how human-in-the-loop (HITL) agentic workflows turn field data into operational dispatches, deterministic calculators, and file-based audit prototypes.',
+		'An independent engineering desk by Jorge Fernandez Ilufi. Flagship operational blueprints, primary-source briefs, and daily field dispatches.',
 	mission:
-		'The lab exists to put a number on a decision instead of a slide. What a GPU estate costs to own. What a vendor business case looks like re-run on loaded costs. Which invoice line has no basis. Each one is modelled, documented and published with the working shown.',
+		'This desk puts a number on an operating decision instead of a slide. Fill-rate leakage, GPU estate TCO, and vendor CAPEX claims are modelled with the working shown.',
 	now:
-		'Today the platform runs on an agentic workflow with a strict human-in-the-loop gate. Agents surface real operational bottlenecks from practitioner discussions across the web. Every model and dispatch that results is checked against trusted primary sources before release.',
+		'Today the desk combines manual multi-part architecture series with a human-in-the-loop (HITL) radar. Automated pipelines surface operational signals; every published brief is checked against primary sources.',
 	originStory:
 		'AIChieve started in 2026 as the enterprise half of a split from giniloh.com. The consumer questions stayed on the other side; compute economics, agentic reliability and freight mechanics came here. It is now where I publish what the pipelines draft and what survives review.',
 	lab: {

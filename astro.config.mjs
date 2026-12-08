@@ -53,6 +53,8 @@ export default defineConfig({
     '/calculators': '/tools/',
     '/calculators/gpu-compute': '/tools/gpu-compute/',
     '/calculators/decision-intelligence': '/tools/master-asset-tco/',
+    // Operational Briefs alias: keeps /articles/ canonical while supporting /briefs/.
+    '/briefs': '/articles/',
     // Product host: the canonical app directory lives at /apps/ here. Old giniloh names for
     // the same destination collapse into it.
     '/showcase': '/apps/',

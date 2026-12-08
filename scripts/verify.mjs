@@ -80,6 +80,8 @@ async function checkCoreRoutes() {
 	console.log('\nCore routes');
 	const routes = [
 		'/',
+		'/series/',
+		'/series/cfr-protection-loop/',
 		'/news/',
 		'/apps/',
 		'/tools/',
@@ -183,6 +185,7 @@ async function checkCrawlHints() {
 async function checkRedirects() {
 	console.log('\nMoved paths redirect to the canonical origin');
 	const redirects = [
+		['/briefs/', '/articles/'],
 		['/calculators/gpu-compute/', '/tools/gpu-compute/'],
 		['/calculators/decision-intelligence/', '/tools/master-asset-tco/'],
 		['/calculators/', '/tools/'],

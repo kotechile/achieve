@@ -2,26 +2,28 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import JsonLd from '../components/JsonLd.astro';
 import { productCtaFor } from '../lib/product-cta';
-import { fetchAllPosts } from '../lib/wordpress';
+import { getSiteStats, getSeriesContextForPost } from '../lib/site-stats';
 import { getPageableSlugs } from '../lib/categories';
-import { SIBLING_SITE, SITE_AUTHOR } from '../lib/site-content';
+import { SIBLING_SITE, SITE_AUTHOR, resolveCorePillar } from '../lib/site-content';
 import ToolRail from '../components/ToolRail.astro';
 
 export async function getStaticPaths() {
-	// `fetchAllPosts` already filters to this property's slug set, so the "other" site's
-	// articles can never be generated here.
-	const posts = await fetchAllPosts();
-	return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+	const stats = await getSiteStats();
+	return stats.allPosts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
 }
 
 const { post } = Astro.props;
 
-// A domain link is only rendered when that domain has a page. Some dispatches are filed to domains
-// that belong to the sibling property (or to a child domain with nothing in it here), and those
-// links used to resolve to nothing.
-const pageableSlugs = await getPageableSlugs();
+const [pageableSlugs, seriesContext] = await Promise.all([
+	getPageableSlugs(),
+	getSeriesContextForPost(post.slug)
+]);
 
-// The hero is the LCP element and had no dimensions, so the page reflowed when it arrived.
+const resolvedPillar = resolveCorePillar(post.categorySlug);
+const displayCategorySlug = resolvedPillar?.slug ?? post.categorySlug;
+const displayCategoryLabel = resolvedPillar?.name ?? post.categoryLabel ?? 'Dispatch';
+const isNews = post.kinds.includes('news');
+
 const heroSrcset = post.featuredImageSizes.length
 	? post.featuredImageSizes.map((size) => `${size.url} ${size.width}w`).join(', ')
 	: null;
@@ -34,7 +36,7 @@ const productCta = productCtaFor({ slug: post.slug, categorySlug: post.categoryS
 
 const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
 const postUrl = `${siteOrigin}/${post.slug}/`;
-const categoryUrl = post.categorySlug ? `${siteOrigin}/categories/${post.categorySlug}/` : null;
+const categoryUrl = displayCategorySlug ? `${siteOrigin}/categories/${displayCategorySlug}/` : null;
 
 const articleSchema = {
 	'@context': 'https://schema.org',
@@ -52,8 +54,15 @@ const articleSchema = {
 const breadcrumbs = [
 	{ '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` }
 ];
-if (post.categoryLabel && categoryUrl) {
-	breadcrumbs.push({ '@type': 'ListItem', position: 2, name: post.categoryLabel, item: categoryUrl });
+if (seriesContext) {
+	breadcrumbs.push({
+		'@type': 'ListItem',
+		position: 2,
+		name: seriesContext.series.title,
+		item: `${siteOrigin}${seriesContext.series.href}`
+	});
+} else if (displayCategoryLabel && categoryUrl) {
+	breadcrumbs.push({ '@type': 'ListItem', position: 2, name: displayCategoryLabel, item: categoryUrl });
 }
 breadcrumbs.push({
 	'@type': 'ListItem',
@@ -67,7 +76,7 @@ breadcrumbs.push({
 	title={`${post.title} | AIChieve`}
 	description={post.excerpt}
 	image={post.featuredImage || undefined}
-	productCta={productCta}
+	productCta={seriesContext ? null : productCta}
 >
 	<link slot="head" rel="canonical" href={postUrl} />
 	<JsonLd slot="head" data={articleSchema} />
@@ -82,16 +91,51 @@ breadcrumbs.push({
 	<script slot="head" defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 
 	<nav class="pt-4 font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-[var(--ai-ink-4)]" aria-label="Breadcrumb">
-		<a class="transition hover:text-[var(--ai-signal)]" href="/articles/">Dispatch log</a>
-		<span class="px-2" aria-hidden="true">/</span>
-		{post.categorySlug && pageableSlugs.has(post.categorySlug) ? (
-			<a class="transition hover:text-[var(--ai-signal)]" href={`/categories/${post.categorySlug}/`}>
-				{post.categoryLabel ?? post.categorySlug}
-			</a>
+		{seriesContext ? (
+			<>
+				<a class="transition hover:text-[var(--ai-signal)]" href="/series/">Series</a>
+				<span class="px-2" aria-hidden="true">/</span>
+				<a class="transition hover:text-[var(--ai-signal)]" href={seriesContext.series.href}>
+					{seriesContext.series.title}
+				</a>
+			</>
 		) : (
-			<span class="text-[var(--ai-ink-2)]">{post.categoryLabel ?? 'Dispatch'}</span>
+			<>
+				<a class="transition hover:text-[var(--ai-signal)]" href={isNews ? '/news/' : '/articles/'}>
+					{isNews ? 'News' : 'Briefs'}
+				</a>
+				<span class="px-2" aria-hidden="true">/</span>
+				{displayCategorySlug && pageableSlugs.has(displayCategorySlug) ? (
+					<a class="transition hover:text-[var(--ai-signal)]" href={`/categories/${displayCategorySlug}/`}>
+						{displayCategoryLabel}
+					</a>
+				) : (
+					<span class="text-[var(--ai-ink-2)]">{displayCategoryLabel}</span>
+				)}
+			</>
 		)}
 	</nav>
+
+	{seriesContext && (
+		<div class="ai-panel ai-panel--cap mt-5 flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
+			<div class="flex flex-wrap items-center gap-3">
+				<span class="ai-tag ai-tag--pro">
+					{seriesContext.part
+						? `Part ${seriesContext.part.partNumber} of ${seriesContext.series.totalParts}`
+						: seriesContext.companion?.role ?? 'Series Companion'}
+				</span>
+				<span class="text-sm font-semibold text-[var(--ai-ink)]">
+					{seriesContext.series.title}
+				</span>
+			</div>
+			<a
+				href={seriesContext.series.href}
+				class="ai-link font-mono text-[0.65rem] uppercase tracking-[0.14em]"
+			>
+				Full Series Roadmap <span aria-hidden="true">→</span>
+			</a>
+		</div>
+	)}
 
 	<header class="mt-6 max-w-4xl">
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
@@ -145,8 +189,7 @@ breadcrumbs.push({
 							{SITE_AUTHOR.role}
 						</p>
 						<p class="mt-2 text-sm leading-relaxed text-[var(--paper-ink-2)]">
-							Builds the deterministic engines and runs the human-in-the-loop review on every
-							dispatch here.{' '}
+							Authors the operational blueprints and runs human-in-the-loop review across this desk.{' '}
 							<a class="font-semibold" href={SITE_AUTHOR.href}>Full profile →</a>{' '}
 							<a
 								class="font-semibold"
@@ -160,26 +203,125 @@ breadcrumbs.push({
 					</div>
 				</div>
 			</div>
+
+			{/* Low-pressure practitioner CTA + Series navigation at the bottom of Series articles */}
+			{seriesContext && (
+				<section class="ai-panel ai-panel--cap mt-8 p-6" aria-label="Series next steps">
+					<div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+						<div>
+							<p class="ai-label ai-label--signal">
+								{seriesContext.series.title} · {seriesContext.series.publishedCount} of {seriesContext.series.totalParts} published
+							</p>
+							<h2 class="ai-display mt-2 text-xl sm:text-2xl">
+								Running into this in your ERP?
+							</h2>
+							<p class="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ai-ink-2)]">
+								Connect on LinkedIn to compare notes on fill-rate diagnostics or discuss an
+								independent architecture review.
+							</p>
+						</div>
+						<div class="flex shrink-0 flex-col gap-2 sm:items-end">
+							<a
+								class="ai-btn"
+								href={SITE_AUTHOR.linkedin}
+								rel="me noopener"
+								target="_blank"
+							>
+								Connect on LinkedIn <span aria-hidden="true">↗</span>
+							</a>
+							<a
+								class="ai-link font-mono text-[0.65rem] uppercase tracking-[0.14em]"
+								href={seriesContext.series.href}
+							>
+								View all {seriesContext.series.totalParts} parts <span aria-hidden="true">→</span>
+							</a>
+						</div>
+					</div>
+
+					{(seriesContext.prevPart || seriesContext.nextPart) && (
+						<div class="mt-6 grid gap-3 border-t border-[var(--ai-line-soft)] pt-5 sm:grid-cols-2">
+							{seriesContext.prevPart?.href ? (
+								<a
+									href={seriesContext.prevPart.href}
+									class="border border-[var(--ai-line)] p-3.5 transition hover:border-[var(--ai-signal)]"
+								>
+									<span class="block font-mono text-[0.58rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+										← Previous ({seriesContext.prevPart.code})
+									</span>
+									<span class="mt-1 block text-sm font-semibold text-[var(--ai-ink)]">
+										{seriesContext.prevPart.title}
+									</span>
+								</a>
+							) : (
+								<div></div>
+							)}
+							{seriesContext.nextPart?.href && (
+								<a
+									href={seriesContext.nextPart.href}
+									class="border border-[var(--ai-line)] p-3.5 text-right transition hover:border-[var(--ai-signal)]"
+								>
+									<span class="block font-mono text-[0.58rem] uppercase tracking-[0.16em] text-[var(--ai-signal)]">
+										Next ({seriesContext.nextPart.code}) →
+									</span>
+									<span class="mt-1 block text-sm font-semibold text-[var(--ai-ink)]">
+										{seriesContext.nextPart.title}
+									</span>
+								</a>
+							)}
+						</div>
+					)}
+				</section>
+			)}
 		</div>
 
 		<aside class="lg:sticky lg:top-24 lg:self-start">
 			<div class="grid gap-4">
+				{seriesContext && seriesContext.series.relatedTools.length > 0 && (
+					<div class="ai-panel ai-panel--cap bg-[var(--ai-panel-2)] p-5">
+						<p class="ai-label ai-label--signal">Interactive Companion</p>
+						<p class="mt-2 text-xs leading-relaxed text-[var(--ai-ink-3)]">
+							Models built to stress-test the numbers in this series.
+						</p>
+						<ul class="mt-4 grid gap-2.5">
+							{seriesContext.series.relatedTools.map((tool) => (
+								<li>
+									<a
+										href={tool.href}
+										target={tool.external ? '_blank' : undefined}
+										rel={tool.external ? 'noopener' : undefined}
+										class="group block border border-[var(--ai-line)] bg-[var(--ai-panel)] p-3 transition hover:border-[var(--ai-signal)]"
+									>
+										<span class="block font-mono text-[0.58rem] uppercase tracking-[0.14em] text-[var(--ai-signal)]">
+											{tool.kind}
+										</span>
+										<span class="mt-1 block text-sm font-bold text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
+											{tool.name} {tool.external ? '↗' : '→'}
+										</span>
+										<span class="mt-1 block text-xs leading-relaxed text-[var(--ai-ink-2)]">
+											{tool.why}
+										</span>
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				)}
+
 				<div class="ai-panel p-5">
-					<p class="ai-label">Filed under</p>
-					{post.categorySlug && pageableSlugs.has(post.categorySlug) ? (
-						<a class="ai-link mt-3 text-sm" href={`/categories/${post.categorySlug}/`}>
-							{post.categoryLabel ?? 'All domains'} <span aria-hidden="true">→</span>
+					<p class="ai-label">Core Domain</p>
+					{displayCategorySlug && pageableSlugs.has(displayCategorySlug) ? (
+						<a class="ai-link mt-3 text-sm" href={`/categories/${displayCategorySlug}/`}>
+							{displayCategoryLabel} <span aria-hidden="true">→</span>
 						</a>
 					) : (
-						<p class="mt-3 text-sm text-[var(--ai-ink-2)]">{post.categoryLabel ?? 'Unfiled dispatch'}</p>
+						<p class="mt-3 text-sm text-[var(--ai-ink-2)]">{displayCategoryLabel}</p>
 					)}
 					<p class="mt-5 font-mono text-[0.6rem] font-medium uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
 						{post.slug}
 					</p>
 				</div>
 
-				<!-- Every engine and app, with its glyph. See components/ToolRail.astro. -->
-				<ToolRail />
+				{!seriesContext && <ToolRail />}
 
 				<div class="ai-panel p-5">
 					<p class="ai-label">Personal side</p>

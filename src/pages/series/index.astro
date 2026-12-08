@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import FeaturedSeriesSpotlight from '../../components/FeaturedSeriesSpotlight.astro';
+import { getSiteStats } from '../../lib/site-stats';
+import { SITE_AUTHOR } from '../../lib/site-content';
+
+const stats = await getSiteStats();
+const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
+const pageUrl = `${siteOrigin}/series/`;
+
+const itemListSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'CollectionPage',
+	name: 'AIChieve Technical Series',
+	url: pageUrl,
+	numberOfItems: stats.seriesCount
+};
+---
+
+<BaseLayout
+	title="Series — Multi-Part Supply Chain & AI Architecture Blueprints | AIChieve"
+	description="Flagship multi-part architecture series by Jorge Fernandez Ilufi: ERP data architecture, fill-rate protection loops, and applied AI blueprints."
+>
+	<link slot="head" rel="canonical" href={pageUrl} />
+	<JsonLd slot="head" data={itemListSchema} />
+
+	<section class="pt-4">
+		<p class="ai-label ai-label--signal">Flagship Series</p>
+		<h1 class="ai-display mt-4 max-w-4xl text-[2.2rem] sm:text-4xl lg:text-5xl">
+			Multi-part operational blueprints
+		</h1>
+		<p class="ai-lede mt-5">
+			Each series tackles one chronic enterprise bottleneck from first principles through production SQL,
+			ERP controls, and agent orchestration. Built in sequence, not buried in a chronological feed.
+		</p>
+	</section>
+
+	{stats.seriesList.map((series, index) => (
+		<FeaturedSeriesSpotlight series={series} headingId={`series-heading-${index}`} />
+	))}
+
+	<section class="mt-20 border-t border-[var(--ai-line)] pt-10">
+		<div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+			<div>
+				<p class="ai-label ai-label--signal">Practitioner Notes</p>
+				<h2 class="ai-display mt-3 text-2xl sm:text-3xl">Running into this in your ERP?</h2>
+				<p class="mt-3 max-w-xl text-sm leading-relaxed text-[var(--ai-ink-2)]">
+					Connect on LinkedIn to compare notes on fill-rate diagnostics, bitemporal snapshots, or a
+					fixed-scope architecture review.
+				</p>
+			</div>
+			<a class="ai-btn shrink-0" href={SITE_AUTHOR.linkedin} rel="me noopener" target="_blank">
+				Connect on LinkedIn <span aria-hidden="true">↗</span>
+			</a>
+		</div>
+	</section>
+</BaseLayout>

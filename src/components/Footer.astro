@@ -1,51 +1,48 @@
 ---
-import { getTopLevelCategories } from '../lib/categories';
-import { PRO_APPS } from '../lib/apps';
+import { getSiteStats } from '../lib/site-stats';
+import { PUBLIC_PRO_APPS } from '../lib/apps';
 import { calculators } from '../lib/calculators/metadata';
-import { SIBLING_SITE, SITE_AUTHOR, OWNED_POST_SLUGS } from '../lib/site-content';
+import { SIBLING_SITE, SITE_AUTHOR } from '../lib/site-content';
 
-const domains = await getTopLevelCategories();
+const stats = await getSiteStats();
 const year = new Date().getFullYear();
 ---
 
 <footer class="mt-24 border-t border-[var(--ai-line)] bg-[var(--ai-shell)] pt-14 pb-10">
 	<div class="ai-wrap">
 		<div class="grid gap-10 lg:grid-cols-12">
-			<div class="lg:col-span-5">
-				<p class="ai-label">AIChieve // Applied Lab</p>
-				<h2 class="mt-3 text-2xl font-extrabold tracking-tight text-[var(--ai-ink)]">
-					Deterministic models and human-in-the-loop research across supply chain, AI compute, and
-					enterprise operations.
+			<div class="lg:col-span-4">
+				<p class="ai-label">AIChieve // Applied AI &amp; Operations Desk</p>
+				<h2 class="mt-3 text-xl font-extrabold tracking-tight text-[var(--ai-ink)] sm:text-2xl">
+					Supply chain systems, ERP data architecture, and applied AI—tested in the open.
 				</h2>
 				<p class="mt-3 max-w-md text-sm leading-relaxed text-[var(--ai-ink-2)]">
-					An independent engineering project by
+					An independent engineering desk by
 					<a class="font-semibold text-[var(--ai-link)] transition hover:text-[var(--ai-signal)]" href={SITE_AUTHOR.href}
 						>{SITE_AUTHOR.name}</a
-					>. Client-side models, algorithmic audit prototypes, and operational dispatches.
+					>. Flagship operational blueprints, standing briefs, and daily field dispatches.
 				</p>
-				<p class="mt-5 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-[var(--ai-ink-4)]">
-					{OWNED_POST_SLUGS.size} dispatches · {PRO_APPS.length} PRO apps · {calculators.length} engines
+				<p class="mt-5 font-mono text-[0.65rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)] tabular-nums">
+					{stats.totalDispatches} dispatches · {stats.seriesCount} series · {stats.briefsCount} briefs · {stats.newsCount} news
 				</p>
 			</div>
 
-			<nav class="lg:col-span-3" aria-label="Footer navigation">
-				<p class="ai-label">Directory</p>
+			<nav class="lg:col-span-2" aria-label="Desk navigation">
+				<p class="ai-label">Desk</p>
 				<div class="mt-4 grid gap-2.5 text-sm">
-					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/tools/">Tools</a>
-					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/apps/">PRO Apps</a>
-					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/articles/">Article archive</a>
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/series/">Series</a>
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/articles/">Briefs</a>
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/news/">News</a>
 					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/categories/">Domains</a>
-					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/about/">About the lab</a>
-					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/privacy/"
-						>Privacy</a
-					>
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/about/">About</a>
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/privacy/">Privacy</a>
 				</div>
 			</nav>
 
 			<nav class="lg:col-span-2" aria-label="Domain navigation">
-				<p class="ai-label">Domains</p>
+				<p class="ai-label">Core Domains</p>
 				<div class="mt-4 grid gap-2.5 text-sm">
-					{domains.map((domain) => (
+					{stats.corePillars.map((domain) => (
 						<a
 							class="truncate text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]"
 							href={`/categories/${domain.slug}/`}
@@ -57,9 +54,32 @@ const year = new Date().getFullYear();
 				</div>
 			</nav>
 
-			<div class="lg:col-span-2">
-				<p class="ai-label">Personal side</p>
+			<nav class="lg:col-span-2" aria-label="Lab and prototypes">
+				<p class="ai-label">Lab &amp; Prototypes</p>
 				<div class="mt-4 grid gap-2.5 text-sm">
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/tools/">
+						Tools ({calculators.length})
+					</a>
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/apps/">
+						PRO Apps ({PUBLIC_PRO_APPS.length})
+					</a>
+					<a class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]" href="/tools/interactive-assets/">
+						Interactive Assets
+					</a>
+				</div>
+			</nav>
+
+			<div class="lg:col-span-2">
+				<p class="ai-label">Connect</p>
+				<div class="mt-4 grid gap-2.5 text-sm">
+					<a
+						class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]"
+						href={SITE_AUTHOR.linkedin}
+						target="_blank"
+						rel="me noopener"
+					>
+						LinkedIn ↗
+					</a>
 					<a
 						class="text-[var(--ai-ink-2)] transition hover:text-[var(--ai-signal)]"
 						href={SIBLING_SITE.origin}
@@ -69,7 +89,7 @@ const year = new Date().getFullYear();
 						{SIBLING_SITE.name} ↗
 					</a>
 					<p class="text-xs leading-relaxed text-[var(--ai-ink-4)]">
-						Career, compensation, expat tax and personal TCO live there.
+						Personal finance and career models live on {SIBLING_SITE.name}.
 					</p>
 				</div>
 			</div>
@@ -81,7 +101,7 @@ const year = new Date().getFullYear();
 			<p>© {year} AIChieve · built by {SITE_AUTHOR.name}</p>
 			<p class="flex items-center gap-2">
 				<span class="ai-lamp" aria-hidden="true"></span>
-				<span>Deterministic engines · client-side</span>
+				<span>Independent engineering desk · human verified</span>
 			</p>
 		</div>
 	</div>

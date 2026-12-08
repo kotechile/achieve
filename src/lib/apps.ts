@@ -33,6 +33,13 @@ export interface ProApp {
 	/** Glyph used wherever the app is listed beside the free engines (ToolRail, index cards). */
 	icon: 'table' | 'flow' | 'matrix' | 'server' | 'chart-line' | 'globe' | 'bolt' | 'wrench' | 'shield';
 	path: string;
+	/**
+	 * Whether this prototype belongs in aichieve.net's public supply-chain / enterprise AI
+	 * storefronts. Off-domain prototypes (HVAC warranty, federal SF-425 grants, electric demand
+	 * ratchets, EU e-invoicing) remain resolvable via `getApp()` for legacy links without diluting
+	 * positioning on the main site.
+	 */
+	visibleOnSite: boolean;
 }
 
 export const PRO_APPS: ProApp[] = [
@@ -45,7 +52,8 @@ export const PRO_APPS: ProApp[] = [
 		output: 'Line-by-line reconciliation with an explicit clean-close or withhold verdict',
 		failure: 'Untagged agent spend that closes the month as a surprise instead of a finding',
 		audience: 'AI Platform',
-		path: '/spendproof'
+		path: '/spendproof',
+		visibleOnSite: true
 	},
 	{
 		slug: 'parcelproof',
@@ -56,7 +64,8 @@ export const PRO_APPS: ProApp[] = [
 		output: 'Every rule-triggered charge recomputed, with the lines that have no basis named',
 		failure: 'DIM divisor, AHS dimension and fuel-peg surcharges billed on rules that were never met',
 		audience: 'Logistics Operations',
-		path: '/parcelproof'
+		path: '/parcelproof',
+		visibleOnSite: true
 	},
 	{
 		slug: 'caseproof',
@@ -67,7 +76,8 @@ export const PRO_APPS: ProApp[] = [
 		output: 'A re-run of the vendor numbers on your loaded costs, plus what to confirm in writing',
 		failure: 'Warehouse automation deals signed on a vendor’s own payback model',
 		audience: 'Warehouse / CAPEX',
-		path: '/caseproof'
+		path: '/caseproof',
+		visibleOnSite: true
 	},
 	{
 		slug: 'facturgate',
@@ -78,7 +88,8 @@ export const PRO_APPS: ProApp[] = [
 		output: 'EN 16931 validation verdict before the send, plus a converted payload',
 		failure: 'E-invoices rejected downstream after they were already issued',
 		audience: 'Finance Operations',
-		path: '/facturgate'
+		path: '/facturgate',
+		visibleOnSite: false
 	},
 	{
 		slug: 'ledgerlink',
@@ -89,7 +100,8 @@ export const PRO_APPS: ProApp[] = [
 		output: 'A decomposed payout that ties to the ledger, with breaks isolated',
 		failure: 'Payouts that reach the bank unable to be tied back to the ledger',
 		audience: 'Finance Operations',
-		path: '/ledgerlink'
+		path: '/ledgerlink',
+		visibleOnSite: true
 	},
 	{
 		slug: 'ratchetproof',
@@ -101,7 +113,8 @@ export const PRO_APPS: ProApp[] = [
 			'Billed demand rebuilt from the coincident peak, the ratchet percentage and the contract minimum, with the months the bill disagrees',
 		failure: 'A ratchet billed on a peak the tariff never bills, or a clause read as 0% because nobody opened it',
 		audience: 'Energy Operations',
-		path: '/ratchetproof'
+		path: '/ratchetproof',
+		visibleOnSite: false
 	},
 	{
 		slug: 'claimproof',
@@ -112,7 +125,8 @@ export const PRO_APPS: ProApp[] = [
 		output: 'Re-derived labour allowances per repair code and line-by-line payment variance against the published schedule',
 		failure: 'Warranty claims quietly short-paid on labour hours, multiple-repair increments, travel or fee caps',
 		audience: 'Trades Operations',
-		path: '/claimproof'
+		path: '/claimproof',
+		visibleOnSite: false
 	},
 	{
 		slug: 'ffrproof',
@@ -123,9 +137,13 @@ export const PRO_APPS: ProApp[] = [
 		output: 'Cross-footed line identities, cash-to-drawdown reconciliation to the cent and unallowable budget variance findings',
 		failure: 'Federal grant reports submitted with cash-vs-drawdown drift, broken line identities or unapproved budget shifts',
 		audience: 'Compliance Operations',
-		path: '/ffrproof'
+		path: '/ffrproof',
+		visibleOnSite: false
 	}
 ];
+
+/** On-domain enterprise/supply-chain/AI apps surfaced in aichieve.net's Lab directory. */
+export const PUBLIC_PRO_APPS: ProApp[] = PRO_APPS.filter((app) => app.visibleOnSite);
 
 export function appUrl(path: string) {
 	return `${APPS_BASE}${path.startsWith('/') ? path : `/${path}`}`;

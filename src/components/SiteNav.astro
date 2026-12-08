@@ -12,18 +12,19 @@ interface NavLink {
 }
 
 const navLinks: NavLink[] = [
-	{ href: '/', label: 'Home' },
+	{ href: '/series/', label: 'Series' },
+	{ href: '/articles/', label: 'Briefs' },
 	{ href: '/news/', label: 'News' },
-	{ href: '/tools/', label: 'Tools' },
-	{ href: '/apps/', label: 'Apps', badge: 'PRO' },
-	{ href: '/articles/', label: 'Articles' },
 	{ href: '/about/', label: 'About' }
 ];
 
 const pathname = Astro.url.pathname;
 
-const isActive = (href: string) =>
-	href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href.replace(/\/$/, '')}/`);
+const isActive = (href: string) => {
+	if (href === '/') return pathname === '/';
+	if (href === '/articles/' && (pathname === '/briefs' || pathname.startsWith('/briefs/'))) return true;
+	return pathname === href || pathname.startsWith(`${href.replace(/\/$/, '')}/`);
+};
 ---
 
 <header class="ai-header">
@@ -33,7 +34,7 @@ const isActive = (href: string) =>
 				<span class="ai-mark__glyph" aria-hidden="true">AI</span>
 				<span class="hidden sm:block">
 					<span class="ai-mark__word">AIChieve</span>
-					<span class="ai-mark__sub">Applied AI &amp; Operations Lab</span>
+					<span class="ai-mark__sub">Applied AI &amp; Operations Desk</span>
 				</span>
 			</a>
 

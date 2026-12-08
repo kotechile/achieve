@@ -1,0 +1,275 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import { getSiteStats } from '../../lib/site-stats';
+import { SITE_AUTHOR } from '../../lib/site-content';
+
+export async function getStaticPaths() {
+	const stats = await getSiteStats();
+	return stats.seriesList.map((series) => ({
+		params: { slug: series.slug },
+		props: { series }
+	}));
+}
+
+const { series } = Astro.props;
+const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
+const pageUrl = `${siteOrigin}${series.href}`;
+const progressPct = Math.round((series.publishedCount / Math.max(1, series.totalParts)) * 100);
+
+function formatDate(dateStr: string | null) {
+	if (!dateStr) return '';
+	try {
+		return new Date(dateStr).toLocaleDateString('en-US', {
+			year: 'numeric',
+			month: 'short',
+			day: 'numeric'
+		});
+	} catch {
+		return '';
+	}
+}
+
+const schema = {
+	'@context': 'https://schema.org',
+	'@type': 'CollectionPage',
+	name: `${series.title} — ${series.subtitle}`,
+	description: series.hook,
+	url: pageUrl,
+	author: {
+		'@type': 'Person',
+		name: SITE_AUTHOR.name,
+		url: `${siteOrigin}${SITE_AUTHOR.href}`
+	},
+	numberOfItems: series.totalParts
+};
+---
+
+<BaseLayout
+	title={`${series.title} (${series.subtitle}) | AIChieve`}
+	description={series.hook}
+>
+	<link slot="head" rel="canonical" href={pageUrl} />
+	<JsonLd slot="head" data={schema} />
+
+	<nav
+		class="pt-4 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]"
+		aria-label="Breadcrumb"
+	>
+		<a class="transition hover:text-[var(--ai-signal)]" href="/series/">Series</a>
+		<span class="px-2" aria-hidden="true">/</span>
+		<span class="text-[var(--ai-ink-2)]">{series.title}</span>
+	</nav>
+
+	<section class="mt-6">
+		<div class="flex flex-wrap items-center gap-3">
+			<span class="ai-tag ai-tag--live">
+				<span class="ai-lamp" aria-hidden="true"></span>
+				{series.status}
+			</span>
+			<span class="ai-tag ai-tag--pro">
+				{series.publishedCount} of {series.totalParts} published
+			</span>
+			<a
+				href={`/categories/${series.domainSlug}/`}
+				class="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--ai-ink-3)] transition hover:text-[var(--ai-signal)]"
+			>
+				{series.domainLabel}
+			</a>
+		</div>
+
+		<h1 class="ai-display mt-5 max-w-4xl text-[2.1rem] sm:text-4xl lg:text-5xl">
+			{series.title}
+		</h1>
+		<p class="mt-3 font-mono text-xs uppercase tracking-[0.18em] text-[var(--ai-signal)]">
+			{series.subtitle} · By {SITE_AUTHOR.name}
+		</p>
+		<p class="ai-lede mt-5">{series.hook}</p>
+		<p class="mt-4 max-w-2xl text-sm leading-relaxed text-[var(--ai-ink-2)]">
+			{series.problemStatement}
+		</p>
+
+		<div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+			{series.firstPublishedPart?.href && (
+				<a class="ai-btn" href={series.firstPublishedPart.href}>
+					Start Part {series.firstPublishedPart.partNumber} <span aria-hidden="true">→</span>
+				</a>
+			)}
+			<a
+				class="ai-link ai-link--mono"
+				href={SITE_AUTHOR.linkedin}
+				rel="me noopener"
+				target="_blank"
+			>
+				Follow updates on LinkedIn <span aria-hidden="true">↗</span>
+			</a>
+		</div>
+
+		<div class="mt-8 max-w-xl">
+			<div class="flex items-center justify-between font-mono text-[0.6rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+				<span>Publication progress</span>
+				<span class="tabular-nums text-[var(--ai-ink-2)]">
+					{series.publishedCount} / {series.totalParts} ({progressPct}%)
+				</span>
+			</div>
+			<div class="mt-2 h-1.5 w-full border border-[var(--ai-line)] bg-[var(--ai-shell)]">
+				<div class="h-full bg-[var(--ai-signal)]" style={`width: ${Math.max(progressPct, 4)}%`}></div>
+			</div>
+		</div>
+	</section>
+
+	<section class="mt-14" aria-labelledby="toc-heading">
+		<div class="flex flex-wrap items-end justify-between gap-4">
+			<div>
+				<p class="ai-label">Table of Contents</p>
+				<h2 id="toc-heading" class="ai-display mt-3 text-2xl sm:text-3xl">
+					All {series.totalParts} installments
+				</h2>
+			</div>
+			<p class="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+				Ordered sequence · live links active
+			</p>
+		</div>
+
+		<ol class="mt-6 grid gap-3">
+			{series.parts.map((part) => (
+				<li>
+					{part.published && part.href ? (
+						<a
+							href={part.href}
+							class="ai-panel ai-panel--cap ai-panel--interactive group flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6"
+						>
+							<div class="min-w-0">
+								<div class="flex flex-wrap items-center gap-3">
+									<span class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[var(--ai-signal)]">
+										{part.code}
+									</span>
+									<span class="ai-tag ai-tag--live">Published</span>
+									{part.date && (
+										<span class="font-mono text-[0.62rem] uppercase tracking-[0.14em] text-[var(--ai-ink-4)]">
+											{formatDate(part.date)}
+										</span>
+									)}
+								</div>
+								<h3 class="mt-3 text-lg font-extrabold leading-snug tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)] sm:text-xl">
+									{part.title}
+								</h3>
+								<p class="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--ai-ink-2)]">
+									{part.summary}
+								</p>
+							</div>
+							<span class="shrink-0 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[var(--ai-signal)]">
+								Read Part {part.partNumber} <span aria-hidden="true">→</span>
+							</span>
+						</a>
+					) : (
+						<div class="ai-panel flex flex-col justify-between gap-4 p-5 opacity-80 sm:flex-row sm:items-center sm:p-6">
+							<div class="min-w-0">
+								<div class="flex flex-wrap items-center gap-3">
+									<span class="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+										{part.code}
+									</span>
+									<span class="ai-tag ai-tag--soon">Scheduled</span>
+								</div>
+								<h3 class="mt-3 text-base font-bold leading-snug tracking-tight text-[var(--ai-ink-2)] sm:text-lg">
+									{part.title}
+								</h3>
+								<p class="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--ai-ink-3)]">
+									{part.summary}
+								</p>
+							</div>
+							<span class="shrink-0 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
+								Upcoming
+							</span>
+						</div>
+					)}
+				</li>
+			))}
+		</ol>
+	</section>
+
+	{series.companions.length > 0 && (
+		<section class="mt-16" aria-labelledby="companions-heading">
+			<p class="ai-label">Companion Reading</p>
+			<h2 id="companions-heading" class="ai-display mt-3 text-2xl sm:text-3xl">
+				Executive primers &amp; prerequisites
+			</h2>
+			<div class="mt-6 grid gap-4 md:grid-cols-2">
+				{series.companions.map((companion) => (
+					<a
+						href={companion.href}
+						class="ai-panel ai-panel--interactive group flex flex-col justify-between p-6"
+					>
+						<div>
+							<div class="flex items-center justify-between gap-3">
+								<span class="ai-tag ai-tag--pro">{companion.role}</span>
+								{companion.date && (
+									<span class="font-mono text-[0.6rem] uppercase tracking-[0.14em] text-[var(--ai-ink-4)]">
+										{formatDate(companion.date)}
+									</span>
+								)}
+							</div>
+							<h3 class="mt-4 text-lg font-extrabold leading-snug tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
+								{companion.title}
+							</h3>
+							<p class="mt-2 text-sm leading-relaxed text-[var(--ai-ink-2)]">
+								{companion.summary}
+							</p>
+						</div>
+						<span class="mt-5 inline-flex items-center gap-1.5 border-t border-[var(--ai-line-soft)] pt-3.5 font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--ai-ink-3)] transition group-hover:text-[var(--ai-signal)]">
+							Read brief <span aria-hidden="true">→</span>
+						</span>
+					</a>
+				))}
+			</div>
+		</section>
+	)}
+
+	{series.relatedTools.length > 0 && (
+		<section class="mt-16" aria-labelledby="embedded-proof-heading">
+			<p class="ai-label">Interactive Companions</p>
+			<h2 id="embedded-proof-heading" class="ai-display mt-3 text-2xl sm:text-3xl">
+				Models that test these numbers
+			</h2>
+			<div class="mt-6 grid gap-4 md:grid-cols-2">
+				{series.relatedTools.map((tool) => (
+					<a
+						href={tool.href}
+						target={tool.external ? '_blank' : undefined}
+						rel={tool.external ? 'noopener' : undefined}
+						class="ai-panel ai-panel--interactive group flex flex-col justify-between p-6"
+					>
+						<div>
+							<span class={tool.kind === 'Audit Prototype' ? 'ai-tag ai-tag--pro' : 'ai-tag ai-tag--live'}>
+								{tool.kind}
+							</span>
+							<h3 class="mt-4 text-lg font-extrabold tracking-tight text-[var(--ai-ink)] transition group-hover:text-[var(--ai-signal)]">
+								{tool.name} {tool.external ? '↗' : ''}
+							</h3>
+							<p class="mt-2 text-sm leading-relaxed text-[var(--ai-ink-2)]">{tool.why}</p>
+						</div>
+						<span class="mt-5 inline-flex items-center gap-1.5 border-t border-[var(--ai-line-soft)] pt-3.5 font-mono text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--ai-ink-3)] transition group-hover:text-[var(--ai-signal)]">
+							Open model <span aria-hidden="true">{tool.external ? '↗' : '→'}</span>
+						</span>
+					</a>
+				))}
+			</div>
+		</section>
+	)}
+
+	<section class="mt-20 border-t border-[var(--ai-line)] pt-10">
+		<div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+			<div>
+				<p class="ai-label ai-label--signal">Architecture Review</p>
+				<h2 class="ai-display mt-3 text-2xl sm:text-3xl">Running into this in your ERP?</h2>
+				<p class="mt-3 max-w-xl text-sm leading-relaxed text-[var(--ai-ink-2)]">
+					Connect on LinkedIn to compare notes on fill-rate leakage, bitemporal data layers, or an
+					independent architecture review.
+				</p>
+			</div>
+			<a class="ai-btn shrink-0" href={SITE_AUTHOR.linkedin} rel="me noopener" target="_blank">
+				Connect on LinkedIn <span aria-hidden="true">↗</span>
+			</a>
+		</div>
+	</section>
+</BaseLayout>

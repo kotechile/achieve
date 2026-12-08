@@ -81,6 +81,82 @@ export const OWNED_CATEGORY_SLUGS = [
 	'career-ai-resilience'
 ] as const;
 
+export type CorePillarSlug =
+	| 'supply-chain-operations'
+	| 'ai-stack-tool-tco'
+	| 'autonomous-agentic-workflows';
+
+export interface CorePillarMeta {
+	slug: CorePillarSlug;
+	name: string;
+	shortName: string;
+	description: string;
+}
+
+/**
+ * The three public operating pillars surfaced in navigation, homepage boards and filter pills.
+ *
+ * Legacy giniloh.com holdover categories (`major-purchases-assets`, `mental-models-strategy`),
+ * minor child buckets (`business-automation-operations`), and empty domains (`career-ai-resilience`)
+ * are consolidated into these three pillars at the UI layer without breaking any post or category URL.
+ */
+export const CORE_PILLARS: readonly CorePillarMeta[] = [
+	{
+		slug: 'supply-chain-operations',
+		name: 'Supply Chain & Operations',
+		shortName: 'Supply Chain',
+		description:
+			'Fill-rate protection, ERP data architecture, warehouse economics, landed cost and freight audit mechanics.'
+	},
+	{
+		slug: 'ai-stack-tool-tco',
+		name: 'AI Stack & Tool TCO',
+		shortName: 'AI Stack & TCO',
+		description:
+			'GPU cluster economics, inference memory ceilings, model pricing, cloud vs. local breakeven and software TCO.'
+	},
+	{
+		slug: 'autonomous-agentic-workflows',
+		name: 'Autonomous & Agentic Workflows',
+		shortName: 'Agentic Workflows',
+		description:
+			'Multi-agent orchestration, human-in-the-loop gates, token budget ceilings, operational reliability and workflow automation.'
+	}
+] as const;
+
+const PILLAR_BY_SLUG = new Map<CorePillarSlug, CorePillarMeta>(
+	CORE_PILLARS.map((pillar) => [pillar.slug, pillar])
+);
+
+/**
+ * Maps any raw WordPress category slug on an owned post into one of the 3 public pillars.
+ *
+ * - `business-automation-operations` and `artificial-intelligence-future-of-work` roll into
+ *   `autonomous-agentic-workflows`.
+ * - Legacy giniloh.com holdovers (`major-purchases-assets` -> GPU/compute TCO;
+ *   `mental-models-strategy` -> agentic/operational systems) map cleanly into their matching
+ *   enterprise pillar so consumer labels never leak onto aichieve.net.
+ */
+const CATEGORY_TO_PILLAR: Record<string, CorePillarSlug> = {
+	'supply-chain-operations': 'supply-chain-operations',
+	'ai-stack-tool-tco': 'ai-stack-tool-tco',
+	'autonomous-agentic-workflows': 'autonomous-agentic-workflows',
+	'business-automation-operations': 'autonomous-agentic-workflows',
+	'artificial-intelligence-future-of-work': 'autonomous-agentic-workflows',
+	'major-purchases-assets': 'ai-stack-tool-tco',
+	'mental-models-strategy': 'autonomous-agentic-workflows'
+};
+
+export function resolveCorePillarSlug(categorySlug: string | null | undefined): CorePillarSlug | null {
+	if (!categorySlug) return null;
+	return CATEGORY_TO_PILLAR[categorySlug] ?? null;
+}
+
+export function resolveCorePillar(categorySlug: string | null | undefined): CorePillarMeta | null {
+	const slug = resolveCorePillarSlug(categorySlug);
+	return slug ? (PILLAR_BY_SLUG.get(slug) ?? null) : null;
+}
+
 export function belongsToSite(post: { slug?: string | null }): boolean {
 	const slug = post?.slug?.trim();
 	return typeof slug === 'string' && slug.length > 0 && OWNED_POST_SLUGS.has(slug);

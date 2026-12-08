@@ -1,11 +1,13 @@
 ---
 import type { WordPressPost } from '../lib/wordpress';
+import { resolveCorePillar } from '../lib/site-content';
 
 interface Props {
 	post: WordPressPost;
 }
 
 const { post } = Astro.props;
+const domainLabel = resolveCorePillar(post.categorySlug)?.name ?? post.categoryLabel ?? 'Dispatch';
 
 function formatDate(dateStr: string | null) {
 	if (!dateStr) return null;
@@ -56,7 +58,7 @@ const sizes = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw';
 
 		<div class="flex flex-1 flex-col p-5">
 			<div class="flex items-center justify-between gap-3">
-				<span class="ai-label truncate">{post.categoryLabel ?? 'Dispatch'}</span>
+				<span class="ai-label truncate">{domainLabel}</span>
 				{date && <time class="font-mono text-[0.62rem] tracking-[0.1em] text-[var(--ai-ink-4)]" datetime={post.date || ''}>{date}</time>}
 			</div>
 

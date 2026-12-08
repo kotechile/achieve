@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import { calculators } from '../../lib/calculators/metadata';
-import { PRO_APPS, appUrl } from '../../lib/apps';
+import { PUBLIC_PRO_APPS as PRO_APPS, appUrl } from '../../lib/apps';
 
 const siteOrigin = Astro.site?.toString().replace(/\/$/, '') || 'https://aichieve.net';
 const pageUrl = `${siteOrigin}/tools/`;
@@ -110,8 +110,7 @@ const breadcrumbSchema = {
 		</div>
 		<p class="ai-lede mt-4">
 			Engines answer questions you can type in. These answer questions that only exist inside a file —
-			a carrier invoice, a vendor’s business case, an AI provider bill, a payout export, meter intervals,
-			or a warranty claim.
+			a carrier invoice, a vendor’s business case, an AI provider bill, or a payout export.
 		</p>
 
 		<div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
