@@ -108,49 +108,56 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 				code: 'CFR 2',
 				title: 'Rescue Open Orders Fast: The Two-Speed Case Fill Rate Loop',
 				summary:
-					'Separating immediate pre-shipment rescue (Fast Loop) from governed master-data repair (Slow Loop).'
+					'Separating immediate pre-shipment rescue (Fast Loop) from governed master-data repair (Slow Loop).',
+				slug: 'cfr-2-rescue-open-orders-fast-the-two-speed-case-fill-rate-loop'
 			},
 			{
 				partNumber: 3,
 				code: 'CFR 3',
 				title: 'Stop Zero-ATP Cuts: Align ERP Sourcing and Automate Plant Switches',
 				summary:
-					'Dissecting sourcing-network mismatches and automating rescue with S/4HANA aATP Alternative-Based Confirmation.'
+					'Dissecting sourcing-network mismatches and automating rescue with S/4HANA aATP Alternative-Based Confirmation.',
+				slug: 'cfr-3-stop-zero-atp-cuts-align-erp-sourcing-and-automate-plant'
 			},
 			{
 				partNumber: 4,
 				code: 'CFR 4',
 				title: 'Ghost SKUs Kill Fill Rate: Block Obsolete Orders Before They Enter',
 				summary:
-					'Stopping discontinued products from masquerading as unexplained shortages via pre-order lifecycle gates.'
+					'Stopping discontinued products from masquerading as unexplained shortages via pre-order lifecycle gates.',
+				slug: 'cfr-4-ghost-skus-are-killing-your-fill-rate'
 			},
 			{
 				partNumber: 5,
 				code: 'CFR 5',
 				title: 'Fix Network Stock Imbalances Before Backorder Runs Cut Your Orders',
 				summary:
-					'Catching localized DC deficits opposite network surpluses and exposing silent delivery closures.'
+					'Catching localized DC deficits opposite network surpluses and exposing silent delivery closures.',
+				slug: 'cfr-5-fix-network-stock-imbalances-before-overnight-batch-runs-cut'
 			},
 			{
 				partNumber: 6,
 				code: 'CFR 6',
 				title: 'Trace Factory & Raw Material Cuts Without Falling for Data Traps',
 				summary:
-					'Enforcing strict epistemic guardrails (NULL ≠ zero output) and conditional BOM tracing into raw procurement.'
+					'Enforcing strict epistemic guardrails (NULL ≠ zero output) and conditional BOM tracing into raw procurement.',
+				slug: 'cfr-6-trace-factory-raw-material-cuts-without-falling-for-data-traps'
 			},
 			{
 				partNumber: 7,
 				code: 'CFR 7',
 				title: 'Build a Bitemporal Evidence Layer to Diagnose Order Cuts in SQL',
 				summary:
-					'Architecting the 8-question short-circuiting diagnostic tree and 10-domain Snowflake evidence schema.'
+					'Architecting the 8-question short-circuiting diagnostic tree and 10-domain Snowflake evidence schema.',
+				slug: 'cfr-7-stop-diagnosing-order-cuts-with-overwritten-data'
 			},
 			{
 				partNumber: 8,
 				code: 'CFR 8',
 				title: 'Scale Order Rescue With an 11-Agent Supply Chain Team',
 				summary:
-					'Blueprinting the Case Orchestrator, 3 concurrent execution pods (A1–A11), and human-governed action workflows.'
+					'Blueprinting the Case Orchestrator, 3 concurrent execution pods (A1–A11), and human-governed action workflows.',
+				slug: 'cfr-8-scale-order-rescue-with-a-specialist-ai-teamwithout-risking'
 			}
 		],
 		companions: [
