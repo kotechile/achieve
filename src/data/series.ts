@@ -98,10 +98,10 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 			{
 				partNumber: 1,
 				code: 'CFR 1',
-				title: 'Why Reason Codes Lie: Fix Fill Rate With Decision-Point Snapshots',
+				title: 'Why Reason Codes Lie',
 				summary:
 					'Exposing standard CFR math illusions, the 7 mechanisms of attribution drift, and the bitemporal snapshot foundation.',
-				slug: 'part-1-of-8-the-automated-cfr-protection-loop-series'
+				slug: 'cfr-1-the-automated-cfr-protection-loop-series'
 			},
 			{
 				partNumber: 2,
