@@ -114,7 +114,7 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 			{
 				partNumber: 3,
 				code: 'CFR 3',
-				title: 'Stop Zero-ATP Cuts: Align ERP Sourcing and Automate Plant Switches',
+				title: 'Stop Zero-ATP Cuts',
 				summary:
 					'Dissecting sourcing-network mismatches and automating rescue with S/4HANA aATP Alternative-Based Confirmation.',
 				slug: 'cfr-3-stop-zero-atp-cuts-align-erp-sourcing-and-automate-plant'
@@ -122,7 +122,7 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 			{
 				partNumber: 4,
 				code: 'CFR 4',
-				title: 'Ghost SKUs Kill Fill Rate: Block Obsolete Orders Before They Enter',
+				title: 'Ghost SKUs Kill Fill Rate',
 				summary:
 					'Stopping discontinued products from masquerading as unexplained shortages via pre-order lifecycle gates.',
 				slug: 'cfr-4-ghost-skus-are-killing-your-fill-rate'
@@ -130,7 +130,7 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 			{
 				partNumber: 5,
 				code: 'CFR 5',
-				title: 'Fix Network Stock Imbalances Before Backorder Runs Cut Your Orders',
+				title: 'Fix Network Stock Imbalances',
 				summary:
 					'Catching localized DC deficits opposite network surpluses and exposing silent delivery closures.',
 				slug: 'cfr-5-fix-network-stock-imbalances-before-overnight-batch-runs-cut'
@@ -138,7 +138,7 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 			{
 				partNumber: 6,
 				code: 'CFR 6',
-				title: 'Trace Factory & Raw Material Cuts Without Falling for Data Traps',
+				title: 'Trace Factory & Raw Material Cuts',
 				summary:
 					'Enforcing strict epistemic guardrails (NULL ≠ zero output) and conditional BOM tracing into raw procurement.',
 				slug: 'cfr-6-trace-factory-raw-material-cuts-without-falling-for-data-traps'
@@ -146,7 +146,7 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 			{
 				partNumber: 7,
 				code: 'CFR 7',
-				title: 'Build a Bitemporal Evidence Layer to Diagnose Order Cuts in SQL',
+				title: 'Build a data Evidence Layer to Diagnose Order Cuts',
 				summary:
 					'Architecting the 8-question short-circuiting diagnostic tree and 10-domain Snowflake evidence schema.',
 				slug: 'cfr-7-stop-diagnosing-order-cuts-with-overwritten-data'
@@ -164,7 +164,7 @@ export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 			{
 				slug: 'how-to-fix-case-fill-rate-8-days-before-the-order-is-cut',
 				role: 'Executive Primer',
-				fallbackTitle: 'How to Fix Case Fill Rate 8 Days Before the Order Is Cut',
+				fallbackTitle: 'How to Fix Case Fill Rate 8 Days Before',
 				summary:
 					'End-to-end overview of the Two-Speed CFR Protection Loop across three composite ERP failure scenarios.'
 			},
