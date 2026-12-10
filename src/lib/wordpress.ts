@@ -270,6 +270,7 @@ function normalizePost(post: WordPressPostResponse): WordPressPost {
 	// 404; this decides they should not be there at all. See stripSiblingLinks in lib/link-map.ts.
 	htmlContent = stripSiblingLinks(htmlContent);
 
+	htmlContent = sanitizePastedEditorialMarkup(htmlContent);
 	htmlContent = formatArticleHook(htmlContent);
 
 	return {
@@ -290,6 +291,158 @@ function normalizePost(post: WordPressPostResponse): WordPressPost {
 		categorySlug: category?.slug ?? null,
 		kinds
 	};
+}
+
+/**
+ * Normalizes rich-editor / AI-UI HTML pasted manually into WordPress so manual articles
+ * produce the same clean DOM and typography as automated factory posts.
+ *
+ * Preserves `<svg>` blocks, `<script>` blocks (e.g. JSON-LD), and responsive video embeds
+ * untouched while stripping pasted inline typography/table box styles, foreign Tailwind/Angular
+ * utility classes, single-paragraph `<li><p>` wrappers, and empty headings.
+ */
+function sanitizePastedEditorialMarkup(html: string): string {
+	if (!html) return html;
+
+	// Protect <svg> and <script> blocks so their internal attributes/JSON are never altered.
+	const protectedBlocks: string[] = [];
+	const stash = (match: string) => {
+		const idx = protectedBlocks.push(match) - 1;
+		return `<!--__PROTECTED_BLOCK_${idx}__-->`;
+	};
+
+	let out = html
+		.replace(/<svg\b[\s\S]*?<\/svg>/gi, stash)
+		.replace(/<script\b[\s\S]*?<\/script>/gi, stash);
+
+	const TYPO_STYLE_PROPS = new Set([
+		'font-size',
+		'line-height',
+		'font-family',
+		'font-weight',
+		'color',
+		'letter-spacing'
+	]);
+	const TABLE_STYLE_PROPS = new Set([
+		...TYPO_STYLE_PROPS,
+		'padding',
+		'padding-top',
+		'padding-right',
+		'padding-bottom',
+		'padding-left',
+		'margin',
+		'margin-top',
+		'margin-bottom',
+		'background',
+		'background-color',
+		'border',
+		'border-top',
+		'border-right',
+		'border-bottom',
+		'border-left',
+		'border-bottom-width',
+		'border-bottom-style',
+		'border-bottom-color',
+		'border-radius',
+		'border-collapse',
+		'border-spacing',
+		'box-shadow',
+		'min-width',
+		'vertical-align',
+		'text-align',
+		'overflow'
+	]);
+	const PROSE_STYLE_TAGS = new Set([
+		'p', 'li', 'ul', 'ol', 'span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+		'a', 'strong', 'em', 'b', 'i', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'col'
+	]);
+	const TABLE_TAGS = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td', 'col']);
+
+	const PASTED_CLASS_EXACT = new Set([
+		'ng-star-inserted',
+		'list-disc',
+		'list-decimal',
+		'ml-4',
+		'space-y-1',
+		'space-y-2',
+		'underline',
+		'transition-colors',
+		'rounded-lg',
+		'max-w-full',
+		'h-auto',
+		'my-8',
+		'border',
+		'border-border',
+		'shadow-sm',
+		'align-center',
+		'text-xs',
+		'text-sm',
+		'text-base',
+		'text-lg',
+		'text-xl',
+		'text-2xl'
+	]);
+
+	// Strip pasted inline typography/table box styles from prose elements.
+	out = out.replace(
+		/<([a-z][a-z0-9]*)(\s[^>]*?)>/gi,
+		(full, rawTag: string, rawAttrs: string) => {
+			const tag = rawTag.toLowerCase();
+			let attrs = rawAttrs;
+
+			if (PROSE_STYLE_TAGS.has(tag)) {
+				const dropProps = TABLE_TAGS.has(tag) ? TABLE_STYLE_PROPS : TYPO_STYLE_PROPS;
+				attrs = attrs.replace(/\sstyle=(["'])([\s\S]*?)\1/gi, (_m, quote: string, val: string) => {
+					const kept = val
+						.split(';')
+						.map((decl) => decl.trim())
+						.filter(Boolean)
+						.filter((decl) => {
+							const colon = decl.indexOf(':');
+							if (colon === -1) return false;
+							const prop = decl.slice(0, colon).trim().toLowerCase();
+							return !dropProps.has(prop);
+						});
+					return kept.length ? ` style=${quote}${kept.join('; ')};${quote}` : '';
+				});
+			}
+
+			// Strip pasted rich-editor / Tailwind / Angular utility classes while keeping semantic classes.
+			attrs = attrs.replace(/\sclass=(["'])([\s\S]*?)\1/gi, (_m, quote: string, val: string) => {
+				const kept = val
+					.split(/\s+/)
+					.filter(Boolean)
+					.filter((token) => {
+						if (PASTED_CLASS_EXACT.has(token)) return false;
+						if (/^(?:dark:|hover:)?text-indigo-\d+$/i.test(token)) return false;
+						if (/^text-\[\d+(?:\.\d+)?(?:px|rem|em)\]$/i.test(token)) return false;
+						if (/^leading-/i.test(token)) return false;
+						return true;
+					});
+				return kept.length ? ` class=${quote}${kept.join(' ')}${quote}` : '';
+			});
+
+			return `<${rawTag}${attrs}>`;
+		}
+	);
+
+	// Unwrap single-paragraph list items (`<li><p>...</p></li>` -> `<li>...</li>`) so manual lists
+	// match factory lists without bloated paragraph margins on every bullet.
+	out = out.replace(
+		/<li(\s[^>]*)?>\s*<p(?:\s[^>]*)?>((?:(?!<\/p>)[\s\S])*?)<\/p>\s*<\/li>/gi,
+		(_m, liAttrs: string | undefined, inner: string) => `<li${liAttrs ?? ''}>${inner.trim()}</li>`
+	);
+
+	// Remove empty headings left behind by rich-text copy/paste.
+	out = out.replace(/<h[1-6][^>]*>(?:\s|&nbsp;|&#160;)*<\/h[1-6]>/gi, '');
+
+	// Unwrap <p> around protected <script> blocks (e.g. pasted FAQ JSON-LD).
+	out = out.replace(/<p(?:\s[^>]*)?>\s*(<!--__PROTECTED_BLOCK_\d+__-->)\s*<\/p>/gi, '$1');
+
+	// Restore protected <svg> and <script> blocks.
+	out = out.replace(/<!--__PROTECTED_BLOCK_(\d+)__-->/g, (_m, i: string) => protectedBlocks[Number(i)] ?? '');
+
+	return out;
 }
 
 /**

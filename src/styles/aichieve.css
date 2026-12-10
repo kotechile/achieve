@@ -76,7 +76,7 @@
 	/* Light surfaces used by instruments + long-form reading */
 	--paper: #ffffff;
 	--paper-ink: #1a1a1a;
-	--paper-ink-2: #716f6f;
+	--paper-ink-2: #454a52;
 	--paper-line: #e5e5e5;
 
 	--ai-max: 78rem;
@@ -786,6 +786,32 @@ img {
 	color: var(--paper-ink-2);
 	overflow-wrap: break-word;
 	word-break: break-word;
+}
+/* Lock article body scale & ink so pasted CMS markup can never shrink or wash out prose copy.
+   Specificity (0,4,1) beats global.css's light-surface policy rule (0,3,0). Exempts calibrated
+   micro-surfaces (hook, blockquotes, tables, code, captions, injected takeaways) and never
+   touches `span` so KaTeX math rendering remains untouched. */
+.paper .prose .article-body :is(p, li, ul, ol):not(
+	.article-hook *,
+	blockquote *,
+	table *,
+	pre *,
+	code *,
+	figcaption *,
+	.geo-key-takeaways *,
+	[data-geo-injected="key-takeaways"] *
+) {
+	font-size: inherit !important;
+	line-height: inherit !important;
+}
+.paper .prose .article-body :is(p, li):not(
+	.article-hook *,
+	blockquote *,
+	table *,
+	.geo-key-takeaways *,
+	[data-geo-injected="key-takeaways"] *
+) {
+	color: var(--paper-ink-2) !important;
 }
 /* Reading column headings. Needs !important to survive the `:root h*` dark-chrome rule above —
    these sit on the white `.paper` surface and must stay dark. */
