@@ -84,7 +84,7 @@ export interface PostSeriesContext {
 export const SERIES_CATALOG: readonly SeriesDefinition[] = [
 	{
 		slug: 'cfr-protection-loop',
-		title: 'The Automated CFR Protection Loop',
+		title: 'The Automated "Fill Rate" Protection Loop',
 		subtitle: '8-Part Architecture Series',
 		status: 'In Progress',
 		totalParts: 8,
