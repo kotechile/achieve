@@ -137,7 +137,7 @@ breadcrumbs.push({
 		</div>
 	)}
 
-	<header class="mt-6 max-w-4xl">
+	<header class="mt-6 max-w-6xl">
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[0.62rem] font-medium uppercase tracking-[0.16em] text-[var(--ai-ink-4)]">
 			<time datetime={post.date || ''}>{formattedDate}</time>
 			<span aria-hidden="true">·</span>
@@ -150,7 +150,7 @@ breadcrumbs.push({
 		<h1 class="ai-display mt-5 text-[1.85rem] sm:text-4xl lg:text-[3.25rem]">{post.title}</h1>
 	</header>
 
-	<div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+	<div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12 xl:gap-14">
 		<div class="min-w-0">
 			<div class="paper">
 				{
@@ -159,7 +159,7 @@ breadcrumbs.push({
 							<img
 								src={post.featuredImage}
 								srcset={heroSrcset}
-								sizes={heroSrcset ? '(min-width: 1024px) 900px, 100vw' : undefined}
+								sizes={heroSrcset ? '(min-width: 1536px) 1200px, (min-width: 1024px) 960px, 100vw' : undefined}
 								width={post.featuredImageWidth ?? undefined}
 								height={post.featuredImageHeight ?? undefined}
 								alt={post.featuredImageAlt || post.title}

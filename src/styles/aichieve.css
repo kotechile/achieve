@@ -79,7 +79,7 @@
 	--paper-ink-2: #454a52;
 	--paper-line: #e5e5e5;
 
-	--ai-max: 78rem;
+	--ai-max: 112rem;
 }
 
 @theme {
@@ -186,6 +186,8 @@ a {
 	padding-inline: 1rem;
 }
 @media (min-width: 640px) { .ai-wrap { padding-inline: 1.5rem; } }
+@media (min-width: 1280px) { .ai-wrap { padding-inline: 2.5rem; } }
+@media (min-width: 1536px) { .ai-wrap { padding-inline: 3.5rem; } }
 
 /* Mono eyebrow — every section on this site is labelled like a rack unit. */
 .ai-label {
@@ -219,7 +221,7 @@ a {
 	color: var(--ai-ink-2);
 	font-size: 1.0625rem;
 	line-height: 1.7;
-	max-width: 44rem;
+	max-width: 54rem;
 }
 
 /* Article standfirst — the deck under the H1 on `/[slug]`. It owns its ink so the light-paper
@@ -485,7 +487,7 @@ img {
 	background: var(--paper);
 	color: var(--paper-ink);
 	border: 1px solid var(--ai-line);
-	padding: clamp(1.25rem, 4vw, 4rem);
+	padding: clamp(1.25rem, 3vw, 3.25rem);
 	min-width: 0;
 	overflow-wrap: break-word;
 	word-break: break-word;
@@ -1067,6 +1069,10 @@ html, body { overflow-x: clip; }
 	}
 
 	.di .di__readout { padding: 1.5rem; }
+}
+
+@media (min-width: 1440px) {
+	.di .di__grid { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); }
 }
 
 /* ── rail ──────────────────────────────────────────────────────────────────── */
@@ -2441,6 +2447,10 @@ html, body { overflow-x: clip; }
 	}
 
 	.engine .en__readout { padding: 1.35rem; }
+}
+
+@media (min-width: 1440px) {
+	.engine .en__grid { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); }
 }
 
 /* ── executive strip: three KPIs, sticky on the readout column ─────────────── */
