@@ -790,44 +790,25 @@ img {
 	word-break: break-word;
 }
 .paper .article-prose {
-	font-size: 1.125rem; /* 18px mobile/tablet */
+	font-size: 1.1875rem; /* 19px mobile/tablet */
 	line-height: 1.72;
 }
 @media (min-width: 1024px) {
 	.paper .article-prose {
-		font-size: 1.1875rem; /* 19px desktop */
-		line-height: 1.7;
+		font-size: 1.25rem; /* 20px laptop */
+		line-height: 1.72;
 	}
 }
-/* Optimal reading measure (65ch–72ch) for prose while allowing data tables, figures,
-   and code blocks to break wider up to 88ch inside `.paper`. */
-.paper .article-prose .article-body > :is(
-	p:not(:has(img)),
-	ul,
-	ol,
-	h1,
-	h2,
-	h3,
-	h4,
-	h5,
-	h6,
-	blockquote,
-	.article-hook,
-	.article-brief,
-	.article-tech-sidebar,
-	.geo-key-takeaways,
-	[data-geo-injected="key-takeaways"]
-) {
-	max-width: 70ch;
+@media (min-width: 1280px) {
+	.paper .article-prose {
+		font-size: 1.3125rem; /* 21px wide desktop */
+		line-height: 1.72;
+	}
 }
-.paper .article-prose .article-body > :is(
-	.table-scroll,
-	figure,
-	p:has(img),
-	pre,
-	svg
-) {
-	max-width: 88ch;
+/* Use the full reading column inside `.paper` so wide viewports never leave a blank
+   right-hand void next to prose or cards. */
+.paper .article-prose .article-body > * {
+	max-width: 100%;
 }
 /* Lock article body scale & ink so pasted CMS markup can never shrink or wash out prose copy.
    Specificity (0,4,1) beats global.css's light-surface policy rule (0,3,0). Exempts calibrated
@@ -902,16 +883,29 @@ img {
 }
 
 .paper .article-prose .article-body .article-go-deeper {
-	margin-top: 2.25rem !important;
-	margin-bottom: 1rem !important;
-	font-size: 1.4rem !important;
-	line-height: 1.3 !important;
+	margin-top: 2.5rem !important;
+	margin-bottom: 1.15rem !important;
+	font-size: 1.65rem !important;
+	line-height: 1.28 !important;
+}
+.paper .article-prose .article-body > h2 {
+	font-size: 2rem !important;
+	line-height: 1.25 !important;
+}
+@media (min-width: 1280px) {
+	.paper .article-prose .article-body > h2 {
+		font-size: 2.15rem !important;
+	}
+}
+.paper .article-prose .article-body > h3 {
+	font-size: 1.55rem !important;
+	line-height: 1.32 !important;
 }
 
-/* Data tables inside `.paper`: 15px–16px cell copy, generous 12px 14px cell padding,
-   and subtle header plate so dense multi-column diagnostics stay scannable. */
+/* Data tables inside `.paper`: 16px–17px cell copy, generous padding, and subtle header plate
+   spanning the full reading column so dense multi-column diagnostics stay effortless to scan. */
 .paper .article-prose .article-body .table-scroll {
-	margin: 2.25rem 0;
+	margin: 2.5rem 0;
 	border-top: 2px solid var(--paper-ink);
 	border-bottom: 1px solid #d5dde5;
 }
@@ -920,10 +914,10 @@ img {
 	margin: 0 !important;
 }
 .paper .article-prose .article-body th {
-	padding: 0.75rem 0.875rem !important; /* 12px 14px */
+	padding: 0.85rem 1rem !important; /* ~14px 16px */
 	background-color: #f6f8fa !important;
 	font-family: var(--font-mono), ui-monospace, monospace !important;
-	font-size: 0.78rem !important;
+	font-size: 0.85rem !important; /* 13.6px */
 	font-weight: 700 !important;
 	line-height: 1.4 !important;
 	text-transform: uppercase !important;
@@ -932,25 +926,25 @@ img {
 	border-bottom: 2px solid #d5dde5 !important;
 }
 .paper .article-prose .article-body td {
-	padding: 0.75rem 0.875rem !important; /* 12px 14px */
-	font-size: 0.95rem !important; /* 15.2px */
-	line-height: 1.58 !important;
+	padding: 0.85rem 1rem !important; /* ~14px 16px */
+	font-size: 1rem !important; /* 16px */
+	line-height: 1.6 !important;
 	color: #1f242c !important;
 	border-bottom: 1px solid #e5e8ec !important;
 }
 @media (min-width: 1024px) {
 	.paper .article-prose .article-body td {
-		font-size: 0.975rem !important; /* 15.6px */
+		font-size: 1.0625rem !important; /* 17px */
 	}
 }
 .paper .article-prose .article-body th:first-child,
 .paper .article-prose .article-body td:first-child {
-	padding-left: 0.875rem !important;
-	min-width: 9rem;
+	padding-left: 1rem !important;
+	min-width: 10rem;
 }
 .paper .article-prose .article-body th:last-child,
 .paper .article-prose .article-body td:last-child {
-	padding-right: 0.875rem !important;
+	padding-right: 1rem !important;
 }
 .paper .article-prose .article-body tbody tr:hover td {
 	background-color: #fafbfc !important;
@@ -1005,12 +999,17 @@ img {
 }
 
 .article-hook p {
-	font-size: 0.9375rem !important;
+	font-size: 1.0625rem !important;
 	line-height: 1.68 !important;
 	font-style: italic !important;
 	color: #27272a !important;
 	margin-top: 0 !important;
 	margin-bottom: 0 !important;
+}
+@media (min-width: 1024px) {
+	.article-hook p {
+		font-size: 1.125rem !important;
+	}
 }
 
 .article-hook p + p {
@@ -1045,29 +1044,34 @@ img {
 }
 .paper .article-prose .article-body .article-brief__eyebrow {
 	font-family: var(--font-mono) !important;
-	font-size: 0.68rem !important;
+	font-size: 0.78rem !important;
 	font-weight: 700 !important;
 	letter-spacing: 0.18em !important;
 	text-transform: uppercase !important;
 	color: #46647a !important;
-	margin: 0 0 0.85rem 0 !important;
+	margin: 0 0 0.9rem 0 !important;
 	line-height: 1.2 !important;
 }
 .paper .article-prose .article-body .article-brief__thesis {
-	padding-bottom: 1.15rem;
-	margin-bottom: 1.25rem;
+	padding-bottom: 1.25rem;
+	margin-bottom: 1.35rem;
 	border-bottom: 1px solid #dde3ea;
 }
 .paper .article-prose .article-body .article-brief__thesis p {
-	font-size: 1.0625rem !important;
+	font-size: 1.1875rem !important;
 	line-height: 1.65 !important;
 	font-style: italic !important;
 	color: #1f242c !important;
 	margin: 0 !important;
 }
+@media (min-width: 1024px) {
+	.paper .article-prose .article-body .article-brief__thesis p {
+		font-size: 1.25rem !important;
+	}
+}
 .paper .article-prose .article-body .article-brief :is(h2, h3, h4) {
 	font-family: var(--font-mono) !important;
-	font-size: 0.76rem !important;
+	font-size: 0.875rem !important;
 	line-height: 1.35 !important;
 	font-weight: 700 !important;
 	letter-spacing: 0.14em !important;
@@ -1075,8 +1079,8 @@ img {
 	color: #1f242c !important;
 	border-left: 0 !important;
 	padding-left: 0 !important;
-	margin-top: 1.35rem !important;
-	margin-bottom: 0.45rem !important;
+	margin-top: 1.45rem !important;
+	margin-bottom: 0.55rem !important;
 }
 .paper .article-prose .article-body .article-brief__eyebrow + :is(h2, h3, h4),
 .paper .article-prose .article-body .article-brief__thesis + :is(h2, h3, h4) {
@@ -1084,9 +1088,15 @@ img {
 }
 .paper .article-prose .article-body .article-brief p:not(.article-brief__eyebrow):not(.article-brief__thesis p),
 .paper .article-prose .article-body .article-brief li {
-	font-size: 0.96875rem !important;
-	line-height: 1.64 !important;
+	font-size: 1.0625rem !important;
+	line-height: 1.66 !important;
 	color: #374151 !important;
+}
+@media (min-width: 1024px) {
+	.paper .article-prose .article-body .article-brief p:not(.article-brief__eyebrow):not(.article-brief__thesis p),
+	.paper .article-prose .article-body .article-brief li {
+		font-size: 1.125rem !important;
+	}
 }
 .paper .article-prose .article-body .article-brief p:not(.article-brief__eyebrow):not(.article-brief__thesis p) {
 	margin-top: 0 !important;
@@ -1131,47 +1141,53 @@ img {
 }
 .paper .article-prose .article-body .article-tech-sidebar__eyebrow {
 	font-family: var(--font-mono) !important;
-	font-size: 0.68rem !important;
+	font-size: 0.78rem !important;
 	font-weight: 700 !important;
 	letter-spacing: 0.18em !important;
 	text-transform: uppercase !important;
 	color: #334155 !important;
-	margin: 0 0 0.5rem 0 !important;
+	margin: 0 0 0.55rem 0 !important;
 	line-height: 1.2 !important;
 }
 .paper .article-prose .article-body .article-tech-sidebar h2 {
-	font-size: 1.35rem !important;
+	font-size: 1.5rem !important;
 	line-height: 1.3 !important;
 	font-weight: 800 !important;
 	color: var(--paper-ink) !important;
 	border-left: 0 !important;
 	padding-left: 0 !important;
 	margin-top: 0 !important;
-	margin-bottom: 0.85rem !important;
+	margin-bottom: 0.9rem !important;
 }
 .paper .article-prose .article-body .article-tech-sidebar h3 {
 	font-family: var(--font-mono) !important;
-	font-size: 0.8rem !important;
+	font-size: 0.9rem !important;
 	line-height: 1.4 !important;
 	font-weight: 700 !important;
 	letter-spacing: 0.1em !important;
 	text-transform: uppercase !important;
 	color: var(--paper-ink) !important;
-	margin-top: 1.35rem !important;
-	margin-bottom: 0.55rem !important;
+	margin-top: 1.45rem !important;
+	margin-bottom: 0.6rem !important;
 }
 .paper .article-prose .article-body .article-tech-sidebar__eyebrow + h3 {
 	font-family: var(--font-sans) !important;
-	font-size: 1.3rem !important;
+	font-size: 1.45rem !important;
 	letter-spacing: -0.02em !important;
 	text-transform: none !important;
 	margin-top: 0 !important;
 }
 .paper .article-prose .article-body .article-tech-sidebar p:not(.article-tech-sidebar__eyebrow),
 .paper .article-prose .article-body .article-tech-sidebar li {
-	font-size: 0.95rem !important;
-	line-height: 1.65 !important;
+	font-size: 1.0625rem !important;
+	line-height: 1.68 !important;
 	color: #374151 !important;
+}
+@media (min-width: 1024px) {
+	.paper .article-prose .article-body .article-tech-sidebar p:not(.article-tech-sidebar__eyebrow),
+	.paper .article-prose .article-body .article-tech-sidebar li {
+		font-size: 1.125rem !important;
+	}
 }
 .paper .article-prose .article-body .article-tech-sidebar ul,
 .paper .article-prose .article-body .article-tech-sidebar ol {
