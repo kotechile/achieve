@@ -261,6 +261,15 @@ a {
 }
 
 /* --- Blended Editorial Tables --- */
+.prose .table-scroll,
+.article-body .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 2.25rem 0;
+}
+
 .prose table, 
 .prose thead, 
 .prose tbody, 
@@ -274,34 +283,67 @@ a {
 
 .prose table,
 .article-body table {
-  margin-top: 3rem !important;
-  margin-bottom: 3rem !important;
+  margin-top: 2.25rem !important;
+  margin-bottom: 2.25rem !important;
   width: 100% !important;
   border-collapse: collapse !important;
-  border-top: 2px solid #262626 !important;
+  border-top: 2px solid #1A1A1A !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  hyphens: none !important;
+}
+
+.prose .table-scroll table,
+.article-body .table-scroll table {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
 }
 
 .prose th,
 .article-body th {
-  padding: 1.25rem 1rem !important;
+  padding: 0.7rem 0.75rem !important;
   font-family: var(--font-mono), ui-monospace, monospace !important;
-  font-size: 1.05rem !important;
+  font-size: 0.75rem !important;
   font-weight: 700 !important;
   line-height: 1.4 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
-  color: #262626 !important;
+  color: #1A1A1A !important;
   text-align: left !important;
+  vertical-align: bottom !important;
   border-bottom: 2px solid #E5E5E5 !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  hyphens: none !important;
 }
 
 .prose td,
 .article-body td {
-  padding: 1.25rem 1rem !important;
-  color: #262626 !important; /* Charcoal Text */
-  font-size: 1.15rem !important;
-  line-height: 1.7 !important;
+  padding: 0.7rem 0.75rem !important;
+  color: #1A1A1A !important; /* Charcoal Text */
+  font-size: 0.875rem !important;
+  line-height: 1.55 !important;
+  text-align: left !important;
+  vertical-align: top !important;
   border-bottom: 1px solid #E5E5E5 !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+  hyphens: none !important;
+}
+
+.prose th:first-child,
+.article-body th:first-child,
+.prose td:first-child,
+.article-body td:first-child {
+  padding-left: 0 !important;
+  min-width: 7.5rem;
+}
+
+.prose th:last-child,
+.article-body th:last-child,
+.prose td:last-child,
+.article-body td:last-child {
+  padding-right: 0 !important;
 }
 
 .prose td p,
@@ -317,6 +359,19 @@ a {
   font-size: inherit !important;
   line-height: inherit !important;
   margin: 0 !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+.prose td p + p,
+.article-body td p + p {
+  margin-top: 0.45rem !important;
+}
+
+.prose td a,
+.article-body td a {
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
 }
 
 .prose tr:last-child td,
@@ -835,7 +890,7 @@ button.bg-black {
 .article-body th {
   text-align: left !important;
   color: #1A1A1A !important;
-  font-size: 1.05rem !important;
+  font-size: 0.75rem !important;
   font-weight: 700 !important;
   letter-spacing: 0.08em !important;
   border-bottom: 2px solid #E5E5E5 !important;
@@ -844,8 +899,8 @@ button.bg-black {
 .article-body td {
   text-align: left !important;
   color: #1A1A1A !important;
-  font-size: 1.15rem !important;
-  line-height: 1.7 !important;
+  font-size: 0.875rem !important;
+  line-height: 1.55 !important;
   border-bottom: 1px solid #E5E5E5 !important;
 }
 .prose tr:hover td,

@@ -436,6 +436,17 @@ function sanitizePastedEditorialMarkup(html: string): string {
 	// Remove empty headings left behind by rich-text copy/paste.
 	out = out.replace(/<h[1-6][^>]*>(?:\s|&nbsp;|&#160;)*<\/h[1-6]>/gi, '');
 
+	// Drop pasted <colgroup> width hints and wrap tables in a horizontal scroll container so
+	// multi-column tables stay readable without crushing columns or overflowing mobile viewports.
+	out = out.replace(/<colgroup\b[^>]*>[\s\S]*?<\/colgroup>/gi, '');
+	out = out.replace(/<table\b[\s\S]*?<\/table>/gi, (tableHtml, offset: number, fullStr: string) => {
+		const preceding = fullStr.slice(Math.max(0, offset - 80), offset);
+		if (/class=["'][^"']*\btable-scroll\b/.test(preceding)) {
+			return tableHtml;
+		}
+		return `<div class="table-scroll">${tableHtml}</div>`;
+	});
+
 	// Unwrap <p> around protected <script> blocks (e.g. pasted FAQ JSON-LD).
 	out = out.replace(/<p(?:\s[^>]*)?>\s*(<!--__PROTECTED_BLOCK_\d+__-->)\s*<\/p>/gi, '$1');
 
