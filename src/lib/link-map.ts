@@ -37,7 +37,8 @@ const LEGACY_LOCAL_PATHS: Record<string, string> = {
 	'/calculators/decision-intelligence/': '/tools/master-asset-tco/',
 	'/calculators/': '/tools/',
 	'/showcase/': '/apps/',
-	'/pro-apps/': '/apps/'
+	'/pro-apps/': '/apps/',
+	'/cfr-1-the-automated-cfr-protection-loop-series/': '/cfr-1-the-automated-fill-rate-protection-loop-series/'
 };
 
 /** Hosts that can appear in authored content and should be treated as internal. */

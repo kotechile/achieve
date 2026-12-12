@@ -9,15 +9,22 @@
  * property owns. See docs/content-kinds-plan.md.
  */
 export const KIND_COUNTS = {
-	"news": 152,
-	"evergreen": 154,
+	"news": 164,
+	"evergreen": 163,
 	"review": 0
 };
 
 /** Owned posts with no kind tag. Filed with /articles/ as unfiled; tag them to clear this. */
 export const KIND_UNTAGGED = [
-	"how-to-fix-case-fill-rate-8-days-before-the-order-is-cut",
-	"part-1-of-8-the-automated-cfr-protection-loop-series"
+	"cfr-1-the-automated-fill-rate-protection-loop-series",
+	"cfr-2-rescue-open-orders-fast-the-two-speed-case-fill-rate-loop",
+	"cfr-3-stop-zero-atp-cuts-align-erp-sourcing-and-automate-plant",
+	"cfr-4-ghost-skus-are-killing-your-fill-rate",
+	"cfr-5-fix-network-stock-imbalances-before-overnight-batch-runs-cut",
+	"cfr-6-trace-factory-raw-material-cuts-without-falling-for-data-traps",
+	"cfr-7-stop-diagnosing-order-cuts-with-overwritten-data",
+	"cfr-8-scale-order-rescue-with-a-specialist-ai-teamwithout-risking",
+	"how-to-fix-case-fill-rate-8-days-before-the-order-is-cut"
 ];
 
 export const KINDS_GENERATED_FOR = "aichieve.net";

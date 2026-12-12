@@ -270,15 +270,22 @@ function normalizePost(post: WordPressPostResponse): WordPressPost {
 	// 404; this decides they should not be there at all. See stripSiblingLinks in lib/link-map.ts.
 	htmlContent = stripSiblingLinks(htmlContent);
 
+	const resolvedTitle = normaliseLegacyAppHost(stripHtml(post.title?.rendered)) || 'Untitled post';
+	const resolvedSlug = post.slug || '';
+
 	htmlContent = sanitizePastedEditorialMarkup(htmlContent);
-	htmlContent = formatArticleHook(htmlContent);
+	htmlContent = stripLeadingDuplicateHeader(htmlContent, resolvedTitle);
+	htmlContent = cleanImageAltText(htmlContent);
+	htmlContent = trimRedundantGoDeeperEcho(htmlContent, resolvedSlug);
+	htmlContent = formatArticleBriefOrHook(htmlContent);
+	htmlContent = wrapTechnicalSidebar(htmlContent);
 
 	return {
 		id: post.id,
-		title: normaliseLegacyAppHost(stripHtml(post.title?.rendered)) || 'Untitled post',
+		title: resolvedTitle,
 		excerpt: normaliseLegacyAppHost(stripHtml(post.excerpt?.rendered)),
 		content: htmlContent,
-		slug: post.slug || '',
+		slug: resolvedSlug,
 		link: post.slug ? `/${post.slug}/` : (post.link ?? '#'),
 		date: post.date ?? null,
 		modified: post.modified ?? post.date ?? null,
@@ -436,15 +443,16 @@ function sanitizePastedEditorialMarkup(html: string): string {
 	// Remove empty headings left behind by rich-text copy/paste.
 	out = out.replace(/<h[1-6][^>]*>(?:\s|&nbsp;|&#160;)*<\/h[1-6]>/gi, '');
 
-	// Drop pasted <colgroup> width hints and wrap tables in a horizontal scroll container so
-	// multi-column tables stay readable without crushing columns or overflowing mobile viewports.
+	// Drop pasted <colgroup> width hints, promote bold-only first rows into semantic <thead><th>,
+	// and wrap tables in a horizontal scroll container so multi-column tables stay readable.
 	out = out.replace(/<colgroup\b[^>]*>[\s\S]*?<\/colgroup>/gi, '');
 	out = out.replace(/<table\b[\s\S]*?<\/table>/gi, (tableHtml, offset: number, fullStr: string) => {
+		const upgraded = promotePastedTableHeader(tableHtml);
 		const preceding = fullStr.slice(Math.max(0, offset - 80), offset);
 		if (/class=["'][^"']*\btable-scroll\b/.test(preceding)) {
-			return tableHtml;
+			return upgraded;
 		}
-		return `<div class="table-scroll">${tableHtml}</div>`;
+		return `<div class="table-scroll">${upgraded}</div>`;
 	});
 
 	// Unwrap <p> around protected <script> blocks (e.g. pasted FAQ JSON-LD).
@@ -454,6 +462,270 @@ function sanitizePastedEditorialMarkup(html: string): string {
 	out = out.replace(/<!--__PROTECTED_BLOCK_(\d+)__-->/g, (_m, i: string) => protectedBlocks[Number(i)] ?? '');
 
 	return out;
+}
+
+/**
+ * Promotes a pasted bold-only first table row (`<tbody><tr><td><p><strong>...</strong></p></td>...</tr>`)
+ * into semantic `<thead><tr><th>...</th></tr></thead>` when the table has no header cells yet.
+ */
+function promotePastedTableHeader(tableHtml: string): string {
+	if (/<thead\b/i.test(tableHtml) || /<th\b/i.test(tableHtml)) {
+		return tableHtml;
+	}
+
+	const firstRowMatch = tableHtml.match(/(<tbody\b[^>]*>\s*)(<tr\b[^>]*>([\s\S]*?)<\/tr>)/i);
+	if (!firstRowMatch) {
+		return tableHtml;
+	}
+
+	const [fullMatch, tbodyOpen, _rowHtml, rowInner] = firstRowMatch;
+	const cells = [...rowInner.matchAll(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi)];
+	if (cells.length < 2) {
+		return tableHtml;
+	}
+
+	const headerCells: string[] = [];
+	for (const cell of cells) {
+		const inner = cell[2].trim();
+		const boldOnly = inner.match(
+			/^(?:<p\b[^>]*>\s*)?<(?:strong|b)\b[^>]*>([\s\S]*?)<\/(?:strong|b)>(?:\s*<\/p>)?$/i
+		);
+		if (!boldOnly) {
+			return tableHtml;
+		}
+		const attrs = cell[1].replace(/\s(?:colspan|rowspan)=["']1["']/gi, '');
+		headerCells.push(`<th${attrs}>${boldOnly[1].trim()}</th>`);
+	}
+
+	const thead = `<thead><tr>${headerCells.join('')}</tr></thead>\n`;
+	return tableHtml.replace(fullMatch, `${thead}${tbodyOpen}`);
+}
+
+function normalizeHeadingForCompare(value: string): string {
+	return stripHtml(value)
+		.toLowerCase()
+		.replace(/^cfr\s*\d+\s*:\s*/i, '')
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+}
+
+/**
+ * Strips duplicated leading title headings (`<h1>` or title-matching `<h2>`) and repeated
+ * series subhead lines (`Part N of M | ...`) pasted into CMS bodies when the template already
+ * renders the page `<h1>` and series navigation header.
+ */
+function stripLeadingDuplicateHeader(html: string, postTitle: string): string {
+	if (!html) return html;
+
+	let out = html.trimStart();
+
+	// Any leading <h1> inside the body duplicates the template's page <h1>.
+	const h1Match = out.match(/^<h1\b[^>]*>[\s\S]*?<\/h1>\s*/i);
+	if (h1Match) {
+		out = out.slice(h1Match[0].length);
+	} else {
+		const h2Match = out.match(/^<h2\b[^>]*>([\s\S]*?)<\/h2>\s*/i);
+		if (h2Match) {
+			const normH2 = normalizeHeadingForCompare(h2Match[1]);
+			const normTitle = normalizeHeadingForCompare(postTitle);
+			const minLen = Math.min(normH2.length, normTitle.length);
+			if (
+				minLen >= 18 &&
+				(normH2 === normTitle || normH2.startsWith(normTitle) || normTitle.startsWith(normH2))
+			) {
+				out = out.slice(h2Match[0].length);
+			}
+		}
+	}
+
+	// Strip a repeated leading series label paragraph (`Part 2 of 8 | The Automated ...`).
+	out = out.replace(
+		/^\s*<p\b[^>]*>\s*(?:<(?:strong|b|em|i)\b[^>]*>\s*)*Part\s+\d+\s+of\s+\d+\s*[|·—–-][\s\S]*?<\/p>\s*/i,
+		''
+	);
+
+	return out;
+}
+
+const KNOWN_RAW_IMAGE_ALTS: Record<string, string> = {
+	'image-97.jpg': 'Division of labor across deterministic SQL, AI agents, and human governance',
+	'image-22.jpg': 'CaseProof deterministic warehouse automation audit architecture',
+	'image-18.jpg': 'FacturGate deterministic EN 16931 e-invoicing pre-send gate workflow'
+};
+
+/**
+ * Repairs raw AI-generator filename alt attributes and common alt typos in CMS image tags.
+ */
+function cleanImageAltText(html: string): string {
+	if (!html || !html.includes('<img')) return html;
+
+	return html.replace(/<img\b[^>]*>/gi, (imgTag, offset: number, fullStr: string) => {
+		let updated = imgTag.replace(/\bDisfunctional\b/g, 'Dysfunctional').replace(/\bdisfunctional\b/g, 'dysfunctional');
+
+		const altMatch = updated.match(/\balt=(["'])([\s\S]*?)\1/i);
+		if (!altMatch) return updated;
+
+		const rawAlt = altMatch[2].trim();
+		const isRawFilename = /^(?:Gemini_Generated_Image|ChatGPT[\s_-]Image|DALL[·_-]?E|IMG_\d|Screenshot[\s_-]\d)/i.test(
+			rawAlt
+		);
+		if (!isRawFilename) return updated;
+
+		const srcMatch = updated.match(/\bsrc=(["'])([\s\S]*?)\1/i);
+		const fileName = srcMatch ? srcMatch[2].split('/').pop()?.split('?')[0]?.toLowerCase() ?? '' : '';
+		let replacement = KNOWN_RAW_IMAGE_ALTS[fileName] ?? '';
+
+		if (!replacement) {
+			const preceding = fullStr.slice(Math.max(0, offset - 2500), offset);
+			const headings = [...preceding.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)];
+			const lastHeading = headings.length ? stripHtml(headings[headings.length - 1][1]) : '';
+			replacement = lastHeading.replace(/^\d+\.\s*/, '').trim();
+		}
+
+		const safeAlt = replacement.replace(/"/g, '&quot;');
+		return updated.replace(/\balt=(["'])[\s\S]*?\1/i, `alt="${safeAlt}"`);
+	});
+}
+
+/**
+ * Removes the verbatim "two dysfunctional extremes" echo at the opening of CFR 2's Go Deeper
+ * section now that the At a Glance executive brief sits directly above it in a dispatch card.
+ */
+function trimRedundantGoDeeperEcho(html: string, slug: string): string {
+	if (slug !== 'cfr-2-rescue-open-orders-fast-the-two-speed-case-fill-rate-loop') {
+		return html;
+	}
+
+	return html.replace(
+		/(<h[23]\b[^>]*>\s*(?:<strong\b[^>]*>)?\s*Go Deeper\s*(?:<\/strong>)?\s*<\/h[23]>\s*)<p\b[^>]*>\s*In most enterprise supply chains,\s*order fulfillment operates at two dysfunctional extremes\.\s*<\/p>\s*<p\b[^>]*>\s*On the floor,\s*Customer Service and Deployment planners spend their days in reactive firefighting[\s\S]*?<\/p>\s*/i,
+		'$1'
+	);
+}
+
+/**
+ * Wraps either a multi-section Executive Brief (`At a Glance` + `Why It Matters` / `By the Numbers`)
+ * into a single tinted `.article-brief` dispatch card, or falls back to `.article-hook` for standard
+ * single-paragraph opening hooks.
+ */
+function formatArticleBriefOrHook(html: string): string {
+	if (!html || html.includes('article-brief') || html.includes('article-hook')) {
+		return html;
+	}
+
+	let prefix = '';
+	let rest = html;
+
+	const sectionMatch = rest.match(/^(\s*<section[\s\S]*?<\/section>\s*)/i);
+	if (sectionMatch) {
+		prefix = sectionMatch[1];
+		rest = rest.slice(prefix.length);
+	}
+
+	const briefWrapped = wrapExecutiveBrief(rest);
+	if (briefWrapped) {
+		return `${prefix}${briefWrapped}`;
+	}
+
+	return formatArticleHook(html);
+}
+
+function wrapExecutiveBrief(html: string): string | null {
+	const atAGlanceMatch = html.match(
+		/<h[23]\b[^>]*>(?:(?!<\/h[23]>)[\s\S])*?\bAt a Glance\b(?:(?!<\/h[23]>)[\s\S])*?<\/h[23]>/i
+	);
+	if (!atAGlanceMatch || atAGlanceMatch.index === undefined) {
+		return null;
+	}
+
+	const leading = html.slice(0, atAGlanceMatch.index);
+	// Only accept an optional single opening thesis paragraph (no headings) ahead of At a Glance.
+	if (/<h[1-6]\b/i.test(leading)) {
+		return null;
+	}
+	const leadingParas = [...leading.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/gi)];
+	if (leadingParas.length > 1) {
+		return null;
+	}
+
+	const afterGlanceStart = atAGlanceMatch.index + atAGlanceMatch[0].length;
+	const tail = html.slice(afterGlanceStart);
+
+	const isAllowedBriefSubheading = (headingHtml: string) =>
+		/\b(?:Why It Matters|By the Numbers)\b/i.test(stripHtml(headingHtml));
+	const allSubheadingsAllowed = (fragment: string) => {
+		const headings = [...fragment.matchAll(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi)];
+		return headings.every((m) => isAllowedBriefSubheading(m[0]));
+	};
+
+	// Case 1: Explicit `Go Deeper` boundary after `Why It Matters` or `By the Numbers`.
+	const goDeeperMatch = tail.match(
+		/<h[23]\b[^>]*>\s*(?:<strong\b[^>]*>)?\s*Go Deeper\s*(?:<\/strong>)?\s*<\/h[23]>/i
+	);
+	if (goDeeperMatch && goDeeperMatch.index !== undefined && goDeeperMatch.index < 4000) {
+		const inside = tail.slice(0, goDeeperMatch.index);
+		if (/\b(?:Why It Matters|By the Numbers)\b/i.test(inside) && allSubheadingsAllowed(inside)) {
+			const briefEnd = afterGlanceStart + goDeeperMatch.index;
+			const briefBody = buildBriefCard(html.slice(0, briefEnd), atAGlanceMatch.index);
+			const remaining = html
+				.slice(briefEnd)
+				.replace(/^<h([23])(\b[^>]*)>/i, '<h$1$2 class="article-go-deeper">');
+			return `${briefBody}\n${remaining}`;
+		}
+	}
+
+	// Case 2: `At a Glance` immediately followed by `By the Numbers` (and optional `Why It Matters`),
+	// with no narrative headings in between (e.g. CFR 1, CFR 4).
+	const numbersMatch = tail.match(
+		/<h[23]\b[^>]*>(?:(?!<\/h[23]>)[\s\S])*?\bBy the Numbers\b(?:(?!<\/h[23]>)[\s\S])*?<\/h[23]>\s*<(?:ul|ol)\b[^>]*>[\s\S]*?<\/(?:ul|ol)>/i
+	);
+	if (numbersMatch && numbersMatch.index !== undefined && numbersMatch.index < 2500) {
+		const between = tail.slice(0, numbersMatch.index);
+		if (allSubheadingsAllowed(between)) {
+			const briefEnd = afterGlanceStart + numbersMatch.index + numbersMatch[0].length;
+			const briefBody = buildBriefCard(html.slice(0, briefEnd), atAGlanceMatch.index);
+			return `${briefBody}\n${html.slice(briefEnd)}`;
+		}
+	}
+
+	return null;
+}
+
+function buildBriefCard(rawBrief: string, glanceOffset: number): string {
+	const thesisRaw = rawBrief.slice(0, glanceOffset).trim();
+	const sectionsRaw = rawBrief.slice(glanceOffset).trim();
+	const thesisHtml = thesisRaw ? `<div class="article-brief__thesis">${thesisRaw}</div>\n` : '';
+	return `<aside class="article-brief" aria-label="Executive Brief">\n<p class="article-brief__eyebrow">Executive Brief</p>\n${thesisHtml}${sectionsRaw}\n</aside>`;
+}
+
+/**
+ * Wraps a trailing `Technical Implementation Sidebar` / `Technical Sidebar` section in a
+ * distinct `.article-tech-sidebar` card so non-technical readers can scan past it cleanly.
+ */
+function wrapTechnicalSidebar(html: string): string {
+	if (!html || html.includes('article-tech-sidebar')) {
+		return html;
+	}
+
+	const headingMatch = html.match(
+		/<h([23])\b[^>]*>(?:(?!<\/h\1>)[\s\S])*?\bTechnical(?:\s+Implementation)?\s+Sidebar\b(?:(?!<\/h\1>)[\s\S])*?<\/h\1>/i
+	);
+	if (!headingMatch || headingMatch.index === undefined) {
+		return html;
+	}
+
+	const start = headingMatch.index;
+	const afterHeading = start + headingMatch[0].length;
+	const rest = html.slice(afterHeading);
+
+	// End before any following top-level <h2> or embedded <script> (e.g. FAQ JSON-LD).
+	const boundaryMatch = rest.match(/<h2\b|<script\b/i);
+	const end = boundaryMatch && boundaryMatch.index !== undefined ? afterHeading + boundaryMatch.index : html.length;
+
+	const sidebarContent = html.slice(start, end).trim();
+	const before = html.slice(0, start);
+	const after = html.slice(end);
+
+	return `${before}<aside class="article-tech-sidebar" aria-label="Technical Implementation Sidebar">\n<p class="article-tech-sidebar__eyebrow">Technical Sidebar</p>\n${sidebarContent}\n</aside>\n${after}`;
 }
 
 /**
